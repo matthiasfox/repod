@@ -50,4 +50,10 @@ The debug application ID is `org.repod.app.debug` (install with `adb install -t`
 
 ## Licence
 
-To be decided. Until a licence file is added, all rights are reserved by the author.
+rePod is free software: Copyright © 2026 Matthias Fox, licensed under the [GNU General Public License v3.0](LICENSE). You may use, study, share and modify it; anyone who distributes a modified version must publish its source code under the same licence.
+
+**Name and logo.** As an additional term under section 7(e) of the GPL, the name "rePod" and the rePod logo are not licensed: modified versions must use a different name and logo and must not suggest that they come from this project. Official, signed releases come only from [repod-releases](https://github.com/matthiasfox/repod-releases).
+
+Third-party parts keep their own licences: the Spotify Android SDK (Apache 2.0) and the VT323 font (SIL Open Font License), see `app/src/main/assets/licenses`, plus the AndroidX/Media3 libraries fetched by Gradle (Apache 2.0).
+
+**Contributions.** Pull requests are not accepted for now. Ideas and bug reports are welcome as issues.
