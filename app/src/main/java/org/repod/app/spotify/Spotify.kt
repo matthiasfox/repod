@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.update
 
 /** A playlist or album of the user's Spotify account, held only in memory. */
 data class SpotifyItem(val id: String, val uri: String, val title: String, val subtitle: String?, val imageRef: String?,
-    val playable: Boolean = true, val hasChildren: Boolean = false)
+    val playable: Boolean = true, val hasChildren: Boolean = false,
+    /** Release date of an album as Spotify gives it ("2019", "2019-03" or "2019-03-08"); null for playlists. */
+    val releaseDate: String? = null)
 
 /** One entry of a playlist or album; [index] is its position in that context, as App Remote's skipToIndex expects. */
 data class SpotifyTrack(val uri: String, val title: String, val artist: String?, val durationMs: Long, val index: Int)

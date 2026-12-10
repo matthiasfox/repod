@@ -35,6 +35,8 @@ import org.repod.app.R
 import org.repod.app.library.AudioCollection
 import org.repod.app.library.Category
 import org.repod.app.library.NaturalOrder
+import org.repod.app.library.CategorySort
+import org.repod.app.library.sortedFor
 import org.repod.app.library.childrenOf
 import org.repod.app.library.subtree
 import org.repod.app.library.deepest
@@ -69,7 +71,9 @@ fun LibraryScreen(availableCollections: List<AudioCollection>, categories: List<
     }
     // Every entry appears at its deepest assigned categories; a tile counts everything below it.
     val placed = remember(all, categories) { all.associateWith { categories.deepest(it.categories) } }
+    val order = categories.find { it.id == opened }?.sort ?: CategorySort.NAME
     val entries = placed.filterValues { if (opened == null) it.isEmpty() else opened in it }.keys.toList()
+        .sortedFor(order, title = { it.title }, date = { it.date })
     val tiles = remember(placed, opened, categories) {
         categories.childrenOf(opened).map { category ->
             val below = categories.subtree(category.id)
@@ -173,6 +177,8 @@ private sealed interface LibraryEntry {
     val key: String
     val title: String?
     val categories: Set<String>
+    /** Release date for category sorting; only Spotify albums have one. */
+    val date: String? get() = null
 
     data class Local(val collection: AudioCollection) : LibraryEntry {
         override val key get() = "local:" + collection.id
@@ -184,5 +190,6 @@ private sealed interface LibraryEntry {
         override val key get() = entry.uri
         override val title get() = entry.item?.title
         override val categories get() = entry.categories
+        override val date get() = entry.item?.releaseDate
     }
 }

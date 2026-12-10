@@ -221,6 +221,7 @@ class TransferServer(private val context: Context) {
             "add" -> library.addCategory(json.optString("name"), parent)
             "rename" -> library.renameCategory(id, json.optString("name"))
             "move" -> library.moveCategory(id, parent)
+            "sort" -> library.setCategorySort(id, org.repod.app.library.CategorySort.of(json.optString("sort")))
             "delete" -> library.categories().any { it.id == id }.also { known ->
                 if (known) { library.removeCategory(id); SpotifySettings(context).removeCategory(id) }
             }
@@ -314,7 +315,7 @@ class TransferServer(private val context: Context) {
             .put("categories", JSONArray().apply {
                 categories.flattened().forEach { (category, depth) -> put(JSONObject().put("id", category.id).put("name", category.name)
                     .put("parent", category.parentId ?: "").put("depth", depth).put("label", categories.label(category.id))
-                    .put("defaultCover", Covers.defaultFor(category.id))
+                    .put("defaultCover", Covers.defaultFor(category.id)).put("sort", category.sort.key)
                     .apply { library.coverChoice(category)?.let { put("cover", coverJson(it)) } }) }
             })
             .put("images", JSONArray(library.coverImages().map { it.name }))
@@ -358,7 +359,7 @@ class TransferServer(private val context: Context) {
                 items.forEach { item ->
                     val parts = item.uri.split(':')
                     put(JSONObject().put("uri", item.uri).put("title", item.title).put("subtitle", item.subtitle ?: "")
-                        .put("kind", parts.getOrNull(1) ?: "").put("approved", item.uri in approved)
+                        .put("kind", parts.getOrNull(1) ?: "").put("released", item.releaseDate ?: "").put("approved", item.uri in approved)
                         .put("categories", JSONArray(assigned[item.uri].orEmpty().toList()))
                         .put("image", item.imageRef?.takeIf { it.startsWith("https://") } ?: "")
                         .put("link", if (parts.size == 3) "https://open.spotify.com/${parts[1]}/${parts[2]}" else "https://open.spotify.com/"))

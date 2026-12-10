@@ -194,6 +194,12 @@
     <string name="category_inside">Neue Unterkategorie in: %1$s</string>
     <string name="category_sub_name">Name der Unterkategorie</string>
     <string name="category_add_sub">Unterkategorie anlegen</string>
+    <string name="category_sort">Sortierung</string>
+    <string name="category_sort_title">„%1$s“ sortieren</string>
+    <string name="category_sort_name">Nach Name</string>
+    <string name="category_sort_oldest">Nach Datum, älteste zuerst</string>
+    <string name="category_sort_newest">Nach Datum, neueste zuerst</string>
+    <string name="category_sort_hint">Datum ist das Erscheinungsdatum von Spotify-Alben. Alles ohne Datum folgt nach Name.</string>
     <string name="category_move">Verschieben</string>
     <string name="category_move_title">„%1$s“ verschieben nach</string>
     <string name="category_top_level">Oberste Ebene</string>

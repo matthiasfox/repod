@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import org.repod.app.R
 import org.repod.app.library.AudioCollection
 import org.repod.app.library.Category
+import org.repod.app.library.CategorySort
 import org.repod.app.library.LibraryStore
 import org.repod.app.library.flattened
 import org.repod.app.library.label
@@ -42,6 +43,7 @@ fun CategoriesScreen(categories: List<Category>, collections: List<AudioCollecti
     var duplicate by remember { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<Category?>(null) }
     var moving by remember { mutableStateOf<Category?>(null) }
+    var sorting by remember { mutableStateOf<Category?>(null) }
     var pendingRemoval by remember { mutableStateOf<Category?>(null) }
     val spotify = remember(categories) { SpotifySettings(context).categories() }
     val target = parent?.takeIf { id -> categories.any { it.id == id } }
@@ -73,7 +75,9 @@ fun CategoriesScreen(categories: List<Category>, collections: List<AudioCollecti
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(category.name, style = MaterialTheme.typography.titleMedium)
-                    Text(pluralStringResource(R.plurals.category_usage, count, count), color = Muted, style = MaterialTheme.typography.labelSmall)
+                    val usage = pluralStringResource(R.plurals.category_usage, count, count)
+                    Text(if (category.sort == CategorySort.NAME) usage else usage + " · " + stringResource(sortLabel(category.sort)),
+                        color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
                 Text("⋯", color = Muted, style = MaterialTheme.typography.titleLarge)
             }
@@ -88,6 +92,8 @@ fun CategoriesScreen(categories: List<Category>, collections: List<AudioCollecti
                         Text(stringResource(R.string.category_add_sub), Modifier.fillMaxWidth()) }
                     TextButton(onClick = { onCover(category.id); actionsFor = null }, modifier = Modifier.testTag("category-cover")) {
                         Text(stringResource(R.string.category_cover), Modifier.fillMaxWidth()) }
+                    TextButton(onClick = { sorting = category; actionsFor = null }, modifier = Modifier.testTag("category-sort")) {
+                        Text(stringResource(R.string.category_sort), Modifier.fillMaxWidth()) }
                     TextButton(onClick = { moving = category; actionsFor = null }, modifier = Modifier.testTag("category-move")) {
                         Text(stringResource(R.string.category_move), Modifier.fillMaxWidth()) }
                     TextButton(onClick = { pendingRemoval = category; actionsFor = null }, modifier = Modifier.testTag("category-delete")) {
@@ -111,6 +117,25 @@ fun CategoriesScreen(categories: List<Category>, collections: List<AudioCollecti
             },
             confirmButton = { TextButton(onClick = { moving = null }) { Text(stringResource(R.string.cancel)) } })
     }
+    sorting?.let { category ->
+        // The order of the albums inside this category; the library and Options over Wi-Fi follow it.
+        AlertDialog(onDismissRequest = { sorting = null }, title = { Text(stringResource(R.string.category_sort_title, category.name)) },
+            text = {
+                Column {
+                    CategorySort.entries.forEach { option ->
+                        Row(Modifier.fillMaxWidth().clickable(role = Role.RadioButton) {
+                            LibraryStore(context).setCategorySort(category.id, option); sorting = null
+                        }.padding(vertical = 10.dp).testTag("category-sort-option"), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = category.sort == option, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(sortLabel(option)))
+                        }
+                    }
+                    Text(stringResource(R.string.category_sort_hint), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                }
+            },
+            confirmButton = { TextButton(onClick = { sorting = null }) { Text(stringResource(R.string.cancel)) } })
+    }
     pendingRemoval?.let { category ->
         AlertDialog(onDismissRequest = { pendingRemoval = null },
             title = { Text(stringResource(R.string.category_delete_title, category.name)) },
@@ -118,4 +143,10 @@ fun CategoriesScreen(categories: List<Category>, collections: List<AudioCollecti
             confirmButton = { TextButton(onClick = { onRemove(category.id); pendingRemoval = null }) { Text(stringResource(R.string.category_delete)) } },
             dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text(stringResource(R.string.cancel)) } })
     }
+}
+
+private fun sortLabel(sort: CategorySort) = when (sort) {
+    CategorySort.NAME -> R.string.category_sort_name
+    CategorySort.DATE_OLDEST -> R.string.category_sort_oldest
+    CategorySort.DATE_NEWEST -> R.string.category_sort_newest
 }

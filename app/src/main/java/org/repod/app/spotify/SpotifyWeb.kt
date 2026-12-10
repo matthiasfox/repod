@@ -114,7 +114,8 @@ object WebCatalog : SpotifyCatalog {
             else -> optJSONObject("owner")?.optString("display_name")
         }?.takeIf(String::isNotBlank)
         val image = optJSONArray("images")?.optJSONObject(0)?.optString("url")?.takeIf(String::isNotBlank)
-        return SpotifyItem(uri, uri, optString("name"), subtitle, image, playable = true, hasChildren = false)
+        val released = optString("release_date").takeIf { kind == "album" && DATE.matches(it) }
+        return SpotifyItem(uri, uri, optString("name"), subtitle, image, playable = true, hasChildren = false, releaseDate = released)
     }
 
     private fun <T : Any> pages(token: String, first: String, map: (JSONObject) -> T?): List<T> {
@@ -176,4 +177,5 @@ object WebCatalog : SpotifyCatalog {
     private const val API = "https://api.spotify.com"
     private const val MAX_ITEMS = 500
     private val ID = Regex("[A-Za-z0-9]{1,64}")
+    private val DATE = Regex("\\d{4}(-\\d{2}(-\\d{2})?)?")
 }

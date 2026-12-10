@@ -30,6 +30,7 @@ object LibraryBackup {
                     put(JSONObject().put("id", category.id).put("name", category.name).apply {
                         category.parentId?.let { put("parent", it) }
                         library.coverChoice(category)?.let { put("cover", cover(it)) }
+                        if (category.sort != CategorySort.NAME) put("sort", category.sort.key)
                     })
                 }
             })
@@ -73,7 +74,7 @@ object LibraryBackup {
             Category(id, name, item.optString("parent").takeIf(String::isNotEmpty),
                 artworkPath = (cover as? CoverChoice.Image)?.name,
                 coverIndex = (cover as? CoverChoice.BuiltIn)?.index ?: Covers.defaultFor(id),
-                usesBuiltInCover = cover is CoverChoice.BuiltIn)
+                usesBuiltInCover = cover is CoverChoice.BuiltIn, sort = CategorySort.of(item.optString("sort")))
         }.distinctBy { it.id }
         val known = categories.mapTo(HashSet()) { it.id }
 

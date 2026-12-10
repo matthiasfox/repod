@@ -157,10 +157,11 @@
   .row { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); }
   .row:last-child { border-bottom:0; }
   .row .thumb { width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; background:#000; }
-  .row .main { flex:1; min-width:0; }
+  .row { flex-wrap:wrap; }
+  .row .main { flex:1 1 180px; min-width:140px; }
   .row .name { font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row .actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; align-items:center; }
-  .row .actions select { width:190px; padding:7px 10px; font-size:13px; }
+  .row .actions select { width:170px; padding:7px 10px; font-size:13px; }
   .indent { color:var(--line2); font-family:"VT323", monospace; font-size:20px; }
 
   /* ---- Cover grid ---- */
@@ -390,6 +391,7 @@
       spotifyEmpty: 'No saved playlists or albums in this Spotify account.', untitled: 'Not loaded yet',
       openSpotify: 'Open in Spotify', playlist: 'Playlist', album: 'Album',
       categoriesLead: 'Categories become large tiles in the library. Sub-categories open inside their parent.',
+      sortName: 'By name', sortOldest: 'Oldest first', sortNewest: 'Newest first', sortTitle: 'Order of the albums (date: Spotify release date)',
       categoryName: 'New category', topLevel: 'Top level', add: 'Add', noCategories: 'No categories yet.',
       rename: 'Rename', remove: 'Delete', cancel: 'Cancel', close: 'Close', under: 'in ',
       items: function (n) { return n + (n === 1 ? ' item' : ' items'); },
@@ -441,6 +443,7 @@
       spotifyEmpty: 'In diesem Spotify-Konto sind keine Playlists oder Alben gespeichert.', untitled: 'Noch nicht geladen',
       openSpotify: 'In Spotify öffnen', playlist: 'Playlist', album: 'Album',
       categoriesLead: 'Kategorien werden in der Bibliothek zu großen Kacheln. Unterkategorien öffnen sich in ihrer Oberkategorie.',
+      sortName: 'Nach Name', sortOldest: 'Älteste zuerst', sortNewest: 'Neueste zuerst', sortTitle: 'Reihenfolge der Alben (Datum: Erscheinungsdatum bei Spotify)',
       categoryName: 'Neue Kategorie', topLevel: 'Oberste Ebene', add: 'Hinzufügen', noCategories: 'Noch keine Kategorien.',
       rename: 'Umbenennen', remove: 'Löschen', cancel: 'Abbrechen', close: 'Schließen', under: 'in ',
       items: function (n) { return n + (n === 1 ? ' Eintrag' : ' Einträge'); },
@@ -613,6 +616,16 @@
     var hits = items.filter(function (i) { return !query || ((i.title || '') + ' ' + (i.subtitle || '')).toLowerCase().indexOf(query) >= 0; });
     if (!hits.length) { list.appendChild(el('p', 'empty', t.nothingFound)); return; }
     function grid(members) { var g = el('div', 'cards'); members.forEach(function (i) { g.appendChild(card(i)); }); return g; }
+    function ordered(members, sort) {
+      var byTitle = function (a, b) { return (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' }); };
+      if (!sort || sort === 'name') return members.slice().sort(byTitle);
+      return members.slice().sort(function (a, b) {
+        var x = a.released || '', y = b.released || '';
+        if (!x !== !y) return x ? -1 : 1;
+        if (x !== y) return (x < y ? -1 : 1) * (sort === 'newest' ? -1 : 1);
+        return byTitle(a, b);
+      });
+    }
     function section(key, title, count, thumb, members, kids, defaultOpen, cls) {
       var box = el('section', 'group' + (cls ? ' ' + cls : '')), head = el('button', 'ghead'), body = el('div', 'gbody');
       head.type = 'button';
@@ -635,13 +648,13 @@
       if (query && !members.length) return null;
       var kids = data.categories.filter(function (x) { return x.parent === c.id; }).map(categoryGroup).filter(Boolean);
       var direct = hits.filter(function (i) { return placed(i).indexOf(c.id) >= 0; });
-      return section(scope + ':' + c.id, c.name, members.length, coverUrl(c.cover, c), direct, kids, false);
+      return section(scope + ':' + c.id, c.name, members.length, coverUrl(c.cover, c), ordered(direct, c.sort), kids, false);
     }
     var unsorted = hits.filter(function (i) { return i.approved && !placed(i).length; });
     var off = hits.filter(function (i) { return !i.approved; });
-    if (unsorted.length) list.appendChild(section(scope + ':unsorted', t.unsorted, unsorted.length, null, unsorted, [], true));
+    if (unsorted.length) list.appendChild(section(scope + ':unsorted', t.unsorted, unsorted.length, null, ordered(unsorted), [], true));
     data.categories.filter(function (c) { return !c.parent; }).map(categoryGroup).filter(Boolean).forEach(function (g) { list.appendChild(g); });
-    if (off.length) list.appendChild(section(scope + ':off', t.notApproved, off.length, null, off, [], true, 'quiet-group'));
+    if (off.length) list.appendChild(section(scope + ':off', t.notApproved, off.length, null, ordered(off), [], true, 'quiet-group'));
   }
 
   // ---- Library data ----
@@ -873,6 +886,12 @@
       move.value = c.parent || '';
       move.onchange = function () { change('/api/category', { action: 'move', id: c.id, parent: move.value }).then(refresh); };
       actions.appendChild(move);
+      // Order of the albums inside this category (date = Spotify's release date; undated ones follow by name).
+      var sort = el('select');
+      sort.appendChild(option('name', t.sortName)); sort.appendChild(option('oldest', t.sortOldest)); sort.appendChild(option('newest', t.sortNewest));
+      sort.value = c.sort || 'name'; sort.title = t.sortTitle;
+      sort.onchange = function () { change('/api/category', { action: 'sort', id: c.id, sort: sort.value }).then(refresh); };
+      actions.appendChild(sort);
       actions.appendChild(button(t.editCover, 'quiet small', function () { pickCover(c, false); }));
       actions.appendChild(button(t.remove, 'danger small', function () {
         confirmBox(t.deleteCategory, t.confirmDelete(c.name), t.remove, true).then(function (yes) {

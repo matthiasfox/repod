@@ -86,7 +86,7 @@ class LibraryStore(private val context: Context) {
                 val preset = item.optInt("preset", -1).takeIf { it in 0 until Covers.COUNT }
                 Category(id, item.getString("name"), item.optString("parent").takeIf(String::isNotEmpty),
                     artworkPath = item.optString("artwork").takeIf { it.isNotBlank() && File(it).isFile },
-                    coverIndex = preset ?: Covers.defaultFor(id), usesBuiltInCover = preset != null)
+                    coverIndex = preset ?: Covers.defaultFor(id), usesBuiltInCover = preset != null, sort = CategorySort.of(item.optString("sort")))
             }
     }
 
@@ -96,9 +96,17 @@ class LibraryStore(private val context: Context) {
                 category.parentId?.let { put("parent", it) }
                 category.artworkPath?.let { put("artwork", it) }
                 if (category.usesBuiltInCover) put("preset", category.coverIndex)
+                if (category.sort != CategorySort.NAME) put("sort", category.sort.key)
             }
         })
         check(editor.putString("categories", array.toString()).commit())
+    }
+
+    fun setCategorySort(id: String, sort: CategorySort): Boolean = synchronized(lock) {
+        val existing = categories()
+        if (existing.none { it.id == id }) return false
+        saveCategories(existing.map { if (it.id == id) it.copy(sort = sort) else it })
+        true
     }
 
     /** Returns false for a blank name, an unknown parent or a name that already exists next to it. */

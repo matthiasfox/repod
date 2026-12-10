@@ -53,7 +53,7 @@ The QR code contains no Wi-Fi credentials and no personal data, only the downloa
 - **Options:** Press and hold the rePod logo at the top, then confirm with the screen lock. There you can:
   - *Options over Wi-Fi:* on a computer in the same Wi-Fi, open **http://repod.local:8080** (if that does not work, the numeric address shown below it) and enter the code. There you can upload MP3 files or whole folders (each folder becomes an album), approve albums and sort them into categories, manage categories and covers, set up Spotify, set the maximum volume and save or restore a backup of all of this. It keeps running while you use rePod, also with the screen off, and ends after 15 minutes without activity in the browser. A Wi-Fi symbol at the top shows that it is on; tap it to end it early.
   - *Manage library:* approve albums and sort them into categories. Tap a cover to pick one of 50 built-in covers (or your uploaded image).
-  - *Categories:* create your own categories, also nested, such as Audiobooks › Detectives. In the library they appear as tiles before the albums; everything without a category is listed below them.
+  - *Categories:* create your own categories, also nested, such as Audiobooks › Detectives. In the library they appear as tiles before the albums; everything without a category is listed below them. Each category sorts its albums by name or by release date (oldest or newest first; the date comes from Spotify albums).
   - *Spotify:* see below.
   - *Check for updates:* installs a newer rePod from this page without a reset. rePod restarts by itself in kiosk mode.
   - Maximum volume.
@@ -209,7 +209,7 @@ Der QR-Code enthält keine WLAN-Zugangsdaten und keine persönlichen Daten, nur 
 - **Optionen:** Oben lange auf das rePod-Logo drücken und mit der Gerätesperre bestätigen. Dort kannst du:
   - *Optionen per WLAN:* An einem Computer im selben WLAN **http://repod.local:8080** öffnen (falls das nicht klappt, die darunter angezeigte Zahlenadresse) und den Code eingeben. Dort kannst du MP3-Dateien oder ganze Ordner hochladen (jeder Ordner wird ein Album), Alben freigeben und in Kategorien sortieren, Kategorien und Cover verwalten, Spotify einrichten, die Maximallautstärke einstellen und das alles als Backup sichern oder wiederherstellen. Es läuft weiter, während du rePod benutzt, auch bei ausgeschaltetem Bildschirm, und endet nach 15 Minuten ohne Aktivität im Browser. Ein WLAN-Symbol oben zeigt, dass es an ist; ein Tipp darauf beendet es vorzeitig.
   - *Bibliothek verwalten:* Alben freigeben und Kategorien zuordnen. Auf ein Cover tippen, um eines von 50 mitgelieferten Covern (oder dein hochgeladenes Bild) zu wählen.
-  - *Kategorien:* Eigene Kategorien anlegen, auch verschachtelt, etwa Hörbücher › Detektive. In der Bibliothek erscheinen sie als Kacheln vor den Alben; alles ohne Kategorie steht darunter.
+  - *Kategorien:* Eigene Kategorien anlegen, auch verschachtelt, etwa Hörbücher › Detektive. In der Bibliothek erscheinen sie als Kacheln vor den Alben; alles ohne Kategorie steht darunter. Jede Kategorie sortiert ihre Alben nach Name oder nach Erscheinungsdatum (älteste oder neueste zuerst; das Datum kommt von Spotify-Alben).
   - *Spotify:* siehe unten.
   - *Nach Update suchen:* Installiert eine neuere rePod-Version von dieser Seite, ohne Zurücksetzen. rePod startet danach von selbst wieder im Kiosk-Modus.
   - Die maximale Lautstärke einstellen.

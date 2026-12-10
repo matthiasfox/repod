@@ -31,6 +31,8 @@ data class Category(
     val artworkPath: String? = null,
     val coverIndex: Int = Covers.defaultFor(id),
     val usesBuiltInCover: Boolean = false,
+    /** How the albums directly inside this category are ordered in the library. */
+    val sort: CategorySort = CategorySort.NAME,
 ) {
     val displayedArtwork: String? get() = artworkPath.takeUnless { usesBuiltInCover }
 }
