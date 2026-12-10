@@ -91,11 +91,14 @@ fun LibraryScreen(availableCollections: List<AudioCollection>, categories: List<
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(opened?.let(categories::label) ?: stringResource(R.string.your_library),
-                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).testTag("library-title"),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(pluralStringResource(R.plurals.collection_count, total, total), style = MaterialTheme.typography.labelSmall, color = Muted)
+            val count = pluralStringResource(R.plurals.collection_count, total, total)
+            // Inside a category this line is also the way back up, so the category name appears only once.
+            if (opened != null) org.repod.app.ui.components.BackRow(categories.find { it.id == opened }?.name.orEmpty(), R.string.back_up,
+                onBack = { onPathChange(parentPath(path, categories)) }, modifier = Modifier.testTag("category-back"), trailing = count)
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.your_library), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).testTag("library-title"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(count, style = MaterialTheme.typography.labelSmall, color = Muted)
             }
         }
         problem?.let { item(span = { GridItemSpan(maxLineSpan) }) {

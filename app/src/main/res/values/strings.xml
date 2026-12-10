@@ -76,6 +76,7 @@
     <string name="category_empty_title">Nothing in this category yet.</string>
     <string name="open_player">Open player</string>
     <string name="player_title">Now playing</string>
+    <string name="go_home">To the start of the library</string>
     <string name="back_to_library">Back to library</string>
     <string name="spotify_track_list">In this playlist</string>
     <string name="track_list">In this album</string>

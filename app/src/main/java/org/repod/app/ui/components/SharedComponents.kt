@@ -109,3 +109,19 @@ fun RePodWordmark(modifier: Modifier = Modifier, color: androidx.compose.ui.grap
     Text("rePod", color = color, style = androidx.compose.ui.text.TextStyle(fontFamily = org.repod.app.ui.theme.Pixel, fontSize = size, lineHeight = size),
         modifier = modifier)
 }
+
+/**
+ * The way back, as one line above the content: an arrow and the name of the place it leads to (or the opened
+ * category), optionally with a count on the right. It replaces a separate title line, so nothing is shown twice.
+ */
+@Composable
+fun BackRow(label: String, @StringRes description: Int, onBack: () -> Unit, modifier: Modifier = Modifier, trailing: String? = null) {
+    val action = stringResource(description)
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClickLabel = action, onClick = onBack)
+        .semantics { contentDescription = action }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        RePodGlyph(RePodIcon.BACK, Accent, Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        trailing?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Muted) }
+    }
+}

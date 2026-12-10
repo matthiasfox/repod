@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -94,6 +95,7 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
         screen == Screen.SPOTIFY_PLAYER && spotifyNow == null -> Screen.LIBRARY; screen == Screen.SPOTIFY_COLLECTION && spotifyEntry == null -> Screen.LIBRARY
         else -> screen }
     val optionsAction = stringResource(R.string.open_options)
+    val homeAction = stringResource(R.string.go_home)
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(message) { message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show(); preview.clearMessage() } }
     BackHandler { /* No system Back navigation and no exit shortcut. */ }
@@ -117,22 +119,14 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
                             if (!authenticating) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onAuthenticateAdmin() }
                         })
                     }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    if (shown == Screen.LIBRARY && openedCategory == null) {
-                        org.repod.app.ui.components.RePodWordmark(Modifier.padding(start = 6.dp))
-                    } else if (shown == Screen.LIBRARY && openedCategory != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
-                            GlyphButton(RePodIcon.BACK, R.string.back_up, onClick = { libraryPath = parentPath(libraryPath, categories) },
-                                modifier = Modifier.testTag("category-back"))
-                            Text(openedCategory.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            GlyphButton(RePodIcon.BACK, R.string.back_to_library, onClick = { screenName = Screen.LIBRARY.name })
-                            Text(stringResource(if (shown == Screen.PLAYER || shown == Screen.SPOTIFY_PLAYER) R.string.player_title else R.string.your_library),
-                                style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
+                    // The logo is always there: a tap goes straight back to the top of the library, a long press
+                    // (like anywhere on the header) opens the options.
+                    org.repod.app.ui.components.RePodWordmark(Modifier.padding(start = 6.dp).testTag("home")
+                        .semantics { onClick(label = homeAction) { libraryPath = ""; screenName = Screen.LIBRARY.name; true } }
+                        .pointerInput(authenticating) {
+                            detectTapGestures(onTap = { libraryPath = ""; screenName = Screen.LIBRARY.name },
+                                onLongPress = { if (!authenticating) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onAuthenticateAdmin() } })
+                        })
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RemoteSetupIndicator()
                         RePodBattery()
@@ -150,6 +144,9 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).testTag("screen-${shown.name.lowercase(java.util.Locale.ROOT)}")) {
+                // Album and player screens lead back to where they were opened from (the open category or the top).
+                if (shown != Screen.LIBRARY) org.repod.app.ui.components.BackRow(openedCategory?.name ?: stringResource(R.string.your_library),
+                    R.string.back_to_library, onBack = { screenName = Screen.LIBRARY.name }, modifier = Modifier.padding(horizontal = 24.dp))
                 when (shown) {
                     Screen.LIBRARY -> LibraryScreen(collections, categories, onCollection = { collectionId = it; screenName = Screen.COLLECTION.name },
                         spotify = spotifyEntries, onSpotifyPlay = { uri -> spotifyUri = uri; screenName = Screen.SPOTIFY_COLLECTION.name },

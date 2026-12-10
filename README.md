@@ -14,7 +14,7 @@ No social media. No notifications. No distractions. Just your audio.
 
 *Reuse. Rediscover. Retro. Listen.*
 
-> **Test version 0.21.3-preview.** Setting it up erases the device.
+> **Test version 0.22.0-preview.** Setting it up erases the device.
 > Please only try it on a device whose data you no longer need.
 
 ## How it works
@@ -50,6 +50,7 @@ The QR code contains no Wi-Fi credentials and no personal data, only the downloa
 
 ## Using rePod
 
+- **Navigation:** A tap on the rePod logo at the top always leads back to the start of the library. Inside a category, the line with the arrow goes up one level.
 - **Options:** Press and hold the rePod logo at the top, then confirm with the screen lock. There you can:
   - *Options over Wi-Fi:* on a computer in the same Wi-Fi, open **http://repod.local:8080** (if that does not work, the numeric address shown below it) and enter the code. There you can upload MP3 files or whole folders (each folder becomes an album), approve albums and sort them into categories, manage categories and covers, set up Spotify, set the maximum volume and save or restore a backup of all of this. It keeps running while you use rePod, also with the screen off, and ends after 15 minutes without activity in the browser. A Wi-Fi symbol at the top shows that it is on; tap it to end it early.
   - *Manage library:* approve albums and sort them into categories. Tap a cover to pick one of 50 built-in covers (or your uploaded image).
@@ -170,7 +171,7 @@ Kein Social Media. Keine Benachrichtigungen. Keine Ablenkung. Nur deine Musik.
 
 *Wiederverwenden. Wiederentdecken. Retro. Zuhören.*
 
-> **Testversion 0.21.3-preview.** Bei der Einrichtung wird das Gerät gelöscht.
+> **Testversion 0.22.0-preview.** Bei der Einrichtung wird das Gerät gelöscht.
 > Bitte nur auf einem Gerät ausprobieren, dessen Daten du nicht mehr brauchst.
 
 ## So funktioniert es
@@ -206,6 +207,7 @@ Der QR-Code enthält keine WLAN-Zugangsdaten und keine persönlichen Daten, nur 
 
 ## Bedienung
 
+- **Navigation:** Ein Tipp auf das rePod-Logo oben führt immer zurück zum Anfang der Bibliothek. In einer Kategorie geht die Zeile mit dem Pfeil eine Ebene zurück.
 - **Optionen:** Oben lange auf das rePod-Logo drücken und mit der Gerätesperre bestätigen. Dort kannst du:
   - *Optionen per WLAN:* An einem Computer im selben WLAN **http://repod.local:8080** öffnen (falls das nicht klappt, die darunter angezeigte Zahlenadresse) und den Code eingeben. Dort kannst du MP3-Dateien oder ganze Ordner hochladen (jeder Ordner wird ein Album), Alben freigeben und in Kategorien sortieren, Kategorien und Cover verwalten, Spotify einrichten, die Maximallautstärke einstellen und das alles als Backup sichern oder wiederherstellen. Es läuft weiter, während du rePod benutzt, auch bei ausgeschaltetem Bildschirm, und endet nach 15 Minuten ohne Aktivität im Browser. Ein WLAN-Symbol oben zeigt, dass es an ist; ein Tipp darauf beendet es vorzeitig.
   - *Bibliothek verwalten:* Alben freigeben und Kategorien zuordnen. Auf ein Cover tippen, um eines von 50 mitgelieferten Covern (oder dein hochgeladenes Bild) zu wählen.

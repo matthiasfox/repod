@@ -70,6 +70,7 @@
     </plurals>
     <string name="open_player">Player öffnen</string>
     <string name="player_title">Jetzt hören</string>
+    <string name="go_home">Zum Anfang der Bibliothek</string>
     <string name="back_to_library">Zur Bibliothek</string>
     <string name="spotify_track_list">In dieser Playlist</string>
     <string name="track_list">In diesem Album</string>
