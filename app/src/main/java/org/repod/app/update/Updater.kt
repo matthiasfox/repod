@@ -20,7 +20,7 @@ import java.net.URL
 // commit(), not apply(): Android ends this process during the install, the marker must already be on disk.
 @SuppressLint("ApplySharedPref")
 object Updater {
-    private const val RELEASES = "https://github.com/matthiasfox/repod-releases/releases"
+    private const val RELEASES = "https://github.com/matthiasfox/repod/releases"
     const val ACTION_STATUS = "org.repod.app.update.STATUS"
     private const val MAX_BYTES = 200L * 1024 * 1024
     private const val MARKER = "repod_update"

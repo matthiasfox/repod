@@ -15,7 +15,7 @@
     <string name="setup_title">rePod is not set up yet</string>
     <string name="setup_body">rePod runs only as a kiosk on a device set up for it.</string>
     <string name="setup_steps">1. Factory reset. 2. Tap the welcome screen six times. 3. Scan the rePod QR code.</string>
-    <string name="setup_link" translatable="false">github.com/matthiasfox/repod-releases</string>
+    <string name="setup_link" translatable="false">github.com/matthiasfox/repod</string>
     <string name="setup_warning">Resetting erases all data.</string>
     <string name="credential_title">Set a screen lock</string>
     <string name="credential_body">Set a PIN, pattern or password. It protects the options and leaving rePod.</string>

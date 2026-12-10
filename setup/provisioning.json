@@ -1,0 +1,8 @@
+{
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "org.repod.app/org.repod.app.devicepolicy.RePodAdminReceiver",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": "https://github.com/matthiasfox/repod/releases/latest/download/RePod.apk",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM": "rrC5qTySLDn6QzTxaf2O8w7gtLofOVunm0Ar3WTvzys",
+  "android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED": true,
+  "android.app.extra.PROVISIONING_ORGANIZATION_NAME": "rePod",
+  "android.app.extra.PROVISIONING_SKIP_EDUCATION_SCREENS": true
+}
