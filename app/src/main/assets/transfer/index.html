@@ -699,40 +699,48 @@
 
   // ---- Albums ----
   /**
-   * Titles that do not fit run like an LCD ticker: always to the left, all at the same speed, with a short stop
-   * at the start of each round; a second copy follows so the loop is seamless. The full text is the tooltip.
-   * Runs after every render; reduced motion keeps the cut-off text instead.
+   * Titles that do not fit run like an LCD ticker: always to the left, all at the same speed and in step. Every
+   * round starts for all of them at the same moment; shorter ones come to rest earlier and wait for the longest.
+   * A second copy follows each text so a round ends where it began. The full text is the tooltip.
+   * Reduced motion keeps the cut-off text instead.
    */
-  var SCROLL_SPEED = 35, SCROLL_PAUSE = 1800, scrollPending = false;
+  var SCROLL_SPEED = 35, SCROLL_PAUSE = 2000, scrollPending = false;
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function scrollTexts() {
     if (scrollPending) return;
     scrollPending = true;
     requestAnimationFrame(function () {
       scrollPending = false;
+      var running = [];
       document.querySelectorAll('.card .title, .card .sub, .ghead .gname, .row .name').forEach(function (box) {
         if (!box.classList.contains('scroll')) {
           var text = box.textContent, span = document.createElement('span'), first = document.createElement('span');
-          first.className = 'copy'; first.textContent = text;
-          span.appendChild(first);
-          box.textContent = ''; box.appendChild(span); box.classList.add('scroll'); box.title = text; box.dataset.text = text;
+          first.textContent = text; span.appendChild(first);
+          box.textContent = ''; box.appendChild(span); box.classList.add('scroll'); box.title = text;
         }
         var span = box.firstChild, first = span.firstChild;
-        var overflow = first.offsetWidth - box.clientWidth, run = box.clientWidth > 0 && overflow > 2 && !reducedMotion;
-        if (run === box.classList.contains('moving') && (!run || box.dataset.width == box.clientWidth)) return;
         if (box.ticker) { box.ticker.cancel(); box.ticker = null; }
         while (span.childNodes.length > 1) span.removeChild(span.lastChild);
+        var run = box.clientWidth > 0 && first.offsetWidth - box.clientWidth > 2 && !reducedMotion;
         box.classList.toggle('moving', run);
-        box.dataset.width = box.clientWidth;
         if (!run) return;
-        var gap = document.createElement('span'), copy = first.cloneNode(true);
-        gap.className = 'gap'; span.appendChild(gap); span.appendChild(copy);
-        var distance = first.offsetWidth + gap.offsetWidth, travel = distance / SCROLL_SPEED * 1000, total = travel + SCROLL_PAUSE;
-        box.ticker = span.animate([
+        var gap = document.createElement('span');
+        gap.className = 'gap'; span.appendChild(gap); span.appendChild(first.cloneNode(true));
+        running.push({ span: span, box: box, distance: first.offsetWidth + gap.offsetWidth });
+      });
+      if (!running.length) return;
+      var longest = Math.max.apply(null, running.map(function (r) { return r.distance; }));
+      var period = SCROLL_PAUSE + longest / SCROLL_SPEED * 1000;
+      running.forEach(function (r) {
+        var moved = (SCROLL_PAUSE + r.distance / SCROLL_SPEED * 1000) / period;
+        r.box.ticker = r.span.animate([
           { transform: 'translateX(0)', offset: 0 },
-          { transform: 'translateX(0)', offset: SCROLL_PAUSE / total },
-          { transform: 'translateX(' + (-distance) + 'px)', offset: 1 }
-        ], { duration: total, iterations: Infinity, easing: 'linear' });
+          { transform: 'translateX(0)', offset: SCROLL_PAUSE / period },
+          { transform: 'translateX(' + (-r.distance) + 'px)', offset: Math.min(moved, 1) },
+          { transform: 'translateX(' + (-r.distance) + 'px)', offset: 1 }
+        ], { duration: period, iterations: Infinity, easing: 'linear' });
+        // One shared clock: every ticker on the page is in the same phase, also after a re-render.
+        r.box.ticker.startTime = 0;
       });
     });
   }
