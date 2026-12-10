@@ -158,9 +158,21 @@ object WebCatalog : SpotifyCatalog {
         return items
     }
 
+    /**
+     * Spotify answers "429 Too Many Requests" with a Retry-After time; until then rePod sends nothing more to the
+     * Web API (more requests would only extend the block). Only the waiting time is logged.
+     */
+    @Volatile private var blockedUntil = 0L
+
     private fun get(token: String, path: String): JSONObject {
+        if (SystemClock.elapsedRealtime() < blockedUntil) throw HttpStatus(429)
         val connection = open(URL(API + path)).apply { setRequestProperty("Authorization", "Bearer $token") }
         try {
+            if (connection.responseCode == 429) {
+                val seconds = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(1, 24 * 3600) ?: 30
+                blockedUntil = SystemClock.elapsedRealtime() + seconds * 1000
+                android.util.Log.w("RePodSpotify", "Web API rate limit: waiting $seconds s")
+            }
             if (connection.responseCode == 401) accessToken = null
             if (connection.responseCode != 200) throw HttpStatus(connection.responseCode)
             return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })

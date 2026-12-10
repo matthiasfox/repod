@@ -136,11 +136,9 @@
   .linkout:hover { color:var(--cream); }
   .linkout img { height:14px; }
   /* Long titles scroll back and forth instead of being cut (only those that do not fit). */
-  .scroll > span { display:inline-block; }
+  .scroll > span { display:inline-block; white-space:nowrap; }
   .scroll.moving { text-overflow:clip; }
-  .scroll.moving > span { animation:marquee var(--dur, 8s) linear infinite alternate; }
-  @keyframes marquee { 0%, 15% { transform:translateX(0); } 85%, 100% { transform:translateX(var(--shift, 0)); } }
-  @media (prefers-reduced-motion: reduce) { .scroll.moving > span { animation:none; } .scroll.moving { text-overflow:ellipsis; } }
+  .scroll .gap { display:inline-block; width:3em; }
   .empty { text-align:center; padding:36px 10px; color:var(--muted); }
 
   /* ---- Groups: the category tree as foldable sections ---- */
@@ -700,8 +698,13 @@
   }
 
   // ---- Albums ----
-  /** Makes titles that do not fit scroll; the full text is also the tooltip. Runs after every render. */
-  var scrollPending = false;
+  /**
+   * Titles that do not fit run like an LCD ticker: always to the left, all at the same speed, with a short stop
+   * at the start of each round; a second copy follows so the loop is seamless. The full text is the tooltip.
+   * Runs after every render; reduced motion keeps the cut-off text instead.
+   */
+  var SCROLL_SPEED = 35, SCROLL_PAUSE = 1800, scrollPending = false;
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function scrollTexts() {
     if (scrollPending) return;
     scrollPending = true;
@@ -709,16 +712,27 @@
       scrollPending = false;
       document.querySelectorAll('.card .title, .card .sub, .ghead .gname, .row .name').forEach(function (box) {
         if (!box.classList.contains('scroll')) {
-          var span = document.createElement('span');
-          while (box.firstChild) span.appendChild(box.firstChild);
-          box.appendChild(span); box.classList.add('scroll'); box.title = span.textContent;
+          var text = box.textContent, span = document.createElement('span'), first = document.createElement('span');
+          first.className = 'copy'; first.textContent = text;
+          span.appendChild(first);
+          box.textContent = ''; box.appendChild(span); box.classList.add('scroll'); box.title = text; box.dataset.text = text;
         }
-        var span = box.firstChild, overflow = span.scrollWidth - box.clientWidth;
-        box.classList.toggle('moving', box.clientWidth > 0 && overflow > 2);
-        if (overflow > 2) {
-          box.style.setProperty('--shift', -overflow + 'px');
-          box.style.setProperty('--dur', Math.max(4, overflow / 25) * 1.4 + 's');
-        }
+        var span = box.firstChild, first = span.firstChild;
+        var overflow = first.offsetWidth - box.clientWidth, run = box.clientWidth > 0 && overflow > 2 && !reducedMotion;
+        if (run === box.classList.contains('moving') && (!run || box.dataset.width == box.clientWidth)) return;
+        if (box.ticker) { box.ticker.cancel(); box.ticker = null; }
+        while (span.childNodes.length > 1) span.removeChild(span.lastChild);
+        box.classList.toggle('moving', run);
+        box.dataset.width = box.clientWidth;
+        if (!run) return;
+        var gap = document.createElement('span'), copy = first.cloneNode(true);
+        gap.className = 'gap'; span.appendChild(gap); span.appendChild(copy);
+        var distance = first.offsetWidth + gap.offsetWidth, travel = distance / SCROLL_SPEED * 1000, total = travel + SCROLL_PAUSE;
+        box.ticker = span.animate([
+          { transform: 'translateX(0)', offset: 0 },
+          { transform: 'translateX(0)', offset: SCROLL_PAUSE / total },
+          { transform: 'translateX(' + (-distance) + 'px)', offset: 1 }
+        ], { duration: total, iterations: Infinity, easing: 'linear' });
       });
     });
   }

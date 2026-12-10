@@ -119,6 +119,18 @@ class VolumeControl private constructor(private val context: Context) {
     }
     fun unbindGain(owner: Any) { if (gainOwner === owner) { gainOwner = null; gainConsumer = null } }
 
+    /**
+     * One press of a volume key: the next normal Android step up or down from the current setting (the same steps
+     * Android uses when it handles the keys itself, e.g. with the screen off), never above the maximum.
+     */
+    fun step(direction: Int) {
+        val state = mutableState.value
+        val stepPercent = 100f / state.maximum
+        val position = state.precisePercent / stepPercent
+        val target = if (direction > 0) kotlin.math.floor(position + 0.01f) + 1 else kotlin.math.ceil(position - 0.01f) - 1
+        setPercent(target.coerceAtLeast(0f) * stepPercent)
+    }
+
     /** Kept for native-level callers; app controls use setPercent for sub-step precision. */
     fun setLevel(level: Int) = setPercent(level * 100f / mutableState.value.maximum)
 
@@ -152,16 +164,11 @@ class VolumeControl private constructor(private val context: Context) {
         val nativePercent = native * 100f / maximum
         if (!desiredPercent.isFinite() || desiredPercent < 0 || lastMaximum < 1) desiredPercent = nativePercent
         else if (lastMaximum != maximum) desiredPercent = min(desiredPercent, nativePercent)
-        else if (!shouldEnforce() && native != lastNative) desiredPercent = nativePercent
+        // A change rePod did not make (Android handling the volume keys with the screen off or for Spotify, a new
+        // output device) becomes the new setting; the maximum below still caps it.
+        else if (native != lastNative) desiredPercent = nativePercent
         // An external reduction (including Android's own safe-volume restriction) must never be undone.
         desiredPercent = desiredPercent.coerceIn(0f, min(nativePercent, ceiling.toFloat()))
-        // Volume keys are off in rePod, but Android hands them straight to the playing app when rePod does not
-        // get them (Spotify, or the screen is off). An increase rePod did not make is taken back. Reductions stay:
-        // they can be Android's own hearing protection.
-        if (shouldEnforce() && lastMaximum == maximum && lastNative in 0 until native) {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, lastNative, 0)
-            native = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        }
         if (shouldEnforce() && native > limit) {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, limit, 0)
             native = audio.getStreamVolume(AudioManager.STREAM_MUSIC)

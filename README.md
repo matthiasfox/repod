@@ -14,7 +14,7 @@ No social media. No notifications. No distractions. Just your audio.
 
 *Reuse. Rediscover. Retro. Listen.*
 
-> **Test version 0.21.1-preview.** Setting it up erases the device.
+> **Test version 0.21.2-preview.** Setting it up erases the device.
 > Please only try it on a device whose data you no longer need.
 
 ## How it works
@@ -56,7 +56,7 @@ The QR code contains no Wi-Fi credentials and no personal data, only the downloa
   - *Categories:* create your own categories, also nested, such as Audiobooks › Detectives. In the library they appear as tiles before the albums; everything without a category is listed below them. Each category sorts its albums by name or by release date (oldest or newest first; the date comes from Spotify albums).
   - *Spotify:* see below.
   - *Check for updates:* installs a newer rePod from this page without a reset. rePod restarts by itself in kiosk mode.
-  - Maximum volume. The volume buttons on the device do nothing in rePod; the slider in the player sets the volume.
+  - Maximum volume. The volume buttons change the volume in normal steps, never above this maximum.
   - *Leave:* opens normal Android, for example for Wi-Fi settings. Open rePod again to restart the kiosk.
 
 rePod starts with an empty library; there is no demo content. The interface follows the system language: German on German devices, English everywhere else.
@@ -170,7 +170,7 @@ Kein Social Media. Keine Benachrichtigungen. Keine Ablenkung. Nur deine Musik.
 
 *Wiederverwenden. Wiederentdecken. Retro. Zuhören.*
 
-> **Testversion 0.21.1-preview.** Bei der Einrichtung wird das Gerät gelöscht.
+> **Testversion 0.21.2-preview.** Bei der Einrichtung wird das Gerät gelöscht.
 > Bitte nur auf einem Gerät ausprobieren, dessen Daten du nicht mehr brauchst.
 
 ## So funktioniert es
@@ -212,7 +212,7 @@ Der QR-Code enthält keine WLAN-Zugangsdaten und keine persönlichen Daten, nur 
   - *Kategorien:* Eigene Kategorien anlegen, auch verschachtelt, etwa Hörbücher › Detektive. In der Bibliothek erscheinen sie als Kacheln vor den Alben; alles ohne Kategorie steht darunter. Jede Kategorie sortiert ihre Alben nach Name oder nach Erscheinungsdatum (älteste oder neueste zuerst; das Datum kommt von Spotify-Alben).
   - *Spotify:* siehe unten.
   - *Nach Update suchen:* Installiert eine neuere rePod-Version von dieser Seite, ohne Zurücksetzen. rePod startet danach von selbst wieder im Kiosk-Modus.
-  - Die maximale Lautstärke einstellen. Die Lautstärketasten am Gerät tun in rePod nichts; die Lautstärke stellt der Regler im Player ein.
+  - Die maximale Lautstärke einstellen. Die Lautstärketasten ändern die Lautstärke in normalen Stufen, nie über diese Grenze.
   - *Verlassen:* Öffnet das normale Android, zum Beispiel für WLAN-Einstellungen. rePod erneut öffnen, um den Kiosk wieder zu starten.
 
 rePod startet mit einer leeren Bibliothek, es gibt keine Demo-Inhalte. Die Oberfläche folgt der Systemsprache: Deutsch auf deutschen Geräten, sonst Englisch.

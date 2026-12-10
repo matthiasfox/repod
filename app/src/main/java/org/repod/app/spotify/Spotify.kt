@@ -141,6 +141,7 @@ object Spotify {
         knownState.value = emptyMap()
         images.evictAll()
         trackLists.evictAll()
+        lastResolve = 0L
     }
 
     /** The user's own saved playlists and albums, for approval in the options. */
@@ -199,15 +200,31 @@ object Spotify {
     fun next() = backend.next()
     fun previous() = backend.previous()
 
-    /** Loads names and artwork of approved URIs again after a restart (nothing about them is stored). */
+    /**
+     * Loads names and artwork of approved URIs again after a restart (nothing about them is stored). Approved items
+     * come from the user's own library, so one paged library request names them all; single lookups are only for
+     * the few that left the library. Spotify limits developer apps to few requests, so this runs at most every
+     * few minutes and never as one request per item.
+     */
     fun resolveApproved(context: Context) {
-        val missing = SpotifySettings(context).approved.filter { it !in knownState.value }
-        if (missing.isEmpty() || resolving) return
-        resolving = true
-        catalog.lookup(context.applicationContext, missing) { items -> resolving = false; remember(items) }
+        val app = context.applicationContext
+        if (SpotifySettings(app).approved.none { it !in knownState.value } || resolving) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastResolve != 0L && now - lastResolve < RESOLVE_INTERVAL_MS) return
+        resolving = true; lastResolve = now
+        catalog.library(app) { items ->
+            items?.let(::remember)
+            val rest = SpotifySettings(app).approved.filter { it !in knownState.value }
+            if (items == null || rest.isEmpty()) { resolving = false; return@library }
+            catalog.lookup(app, rest.take(MAX_LOOKUPS)) { found -> resolving = false; remember(found) }
+        }
     }
 
     private fun remember(items: List<SpotifyItem>) { knownState.update { it + items.associateBy(SpotifyItem::uri) } }
+
+    @Volatile private var lastResolve = 0L
+    private const val RESOLVE_INTERVAL_MS = 5 * 60_000L
+    private const val MAX_LOOKUPS = 10
 
     private val IMAGE_URL = Regex("https://i\\.scdn\\.co/image/([0-9a-f]{20,64})")
 }
