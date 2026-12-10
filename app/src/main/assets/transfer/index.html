@@ -123,7 +123,7 @@
   .card .art .spotify-art { position:absolute; left:8px; top:8px; width:calc(100% - 16px); height:calc(100% - 16px); object-fit:cover; border-radius:4px; }
   .card .art button.edit { position:absolute; right:8px; bottom:8px; background:rgba(20,16,12,.85); color:var(--cream); padding:6px 10px; font-size:12px; }
   .card .body { padding:12px 12px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
-  .card .title { font-weight:650; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .card .title { font-weight:650; line-height:1.25; overflow:hidden; white-space:nowrap; }
   .card .sub { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .card .foot { margin-top:auto; padding-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   .chips { display:flex; flex-wrap:wrap; gap:4px; min-height:22px; }
@@ -135,6 +135,12 @@
   .linkout { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); text-decoration:none; }
   .linkout:hover { color:var(--cream); }
   .linkout img { height:14px; }
+  /* Long titles scroll back and forth instead of being cut (only those that do not fit). */
+  .scroll > span { display:inline-block; }
+  .scroll.moving { text-overflow:clip; }
+  .scroll.moving > span { animation:marquee var(--dur, 8s) linear infinite alternate; }
+  @keyframes marquee { 0%, 15% { transform:translateX(0); } 85%, 100% { transform:translateX(var(--shift, 0)); } }
+  @media (prefers-reduced-motion: reduce) { .scroll.moving > span { animation:none; } .scroll.moving { text-overflow:ellipsis; } }
   .empty { text-align:center; padding:36px 10px; color:var(--muted); }
 
   /* ---- Groups: the category tree as foldable sections ---- */
@@ -597,6 +603,7 @@
     if (screen !== 'app') return;
     if (name === 'spotify' && !spotify) loadSpotify(false);
     if (name === 'device') loadDevice();
+    scrollTexts();
     history.replaceState(null, '', '#' + name);
   }
   document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
@@ -634,7 +641,7 @@
       if (thumb) head.appendChild(img(thumb));
       head.appendChild(el('span', 'gname', title));
       head.appendChild(el('span', 'gcount', t.items(count)));
-      head.onclick = function () { box.classList.toggle('open'); openGroups[key] = box.classList.contains('open'); };
+      head.onclick = function () { box.classList.toggle('open'); openGroups[key] = box.classList.contains('open'); scrollTexts(); };
       if (members.length) body.appendChild(grid(members));
       kids.forEach(function (k) { body.appendChild(k); });
       if (!members.length && !kids.length) body.appendChild(el('p', 'muted', t.emptyGroup));
@@ -693,7 +700,32 @@
   }
 
   // ---- Albums ----
+  /** Makes titles that do not fit scroll; the full text is also the tooltip. Runs after every render. */
+  var scrollPending = false;
+  function scrollTexts() {
+    if (scrollPending) return;
+    scrollPending = true;
+    requestAnimationFrame(function () {
+      scrollPending = false;
+      document.querySelectorAll('.card .title, .card .sub, .ghead .gname, .row .name').forEach(function (box) {
+        if (!box.classList.contains('scroll')) {
+          var span = document.createElement('span');
+          while (box.firstChild) span.appendChild(box.firstChild);
+          box.appendChild(span); box.classList.add('scroll'); box.title = span.textContent;
+        }
+        var span = box.firstChild, overflow = span.scrollWidth - box.clientWidth;
+        box.classList.toggle('moving', box.clientWidth > 0 && overflow > 2);
+        if (overflow > 2) {
+          box.style.setProperty('--shift', -overflow + 'px');
+          box.style.setProperty('--dur', Math.max(4, overflow / 25) * 1.4 + 's');
+        }
+      });
+    });
+  }
+  window.addEventListener('resize', scrollTexts);
+
   function renderAlbums() {
+    scrollTexts();
     var list = $('albums');
     $('albumCount').textContent = t.albumCount(data.albums.length, data.albums.filter(function (a) { return a.approved; }).length);
     if (!data.albums.length) { list.innerHTML = ''; list.appendChild(el('p', 'empty', t.empty)); return; }
@@ -819,6 +851,7 @@
   }
 
   function renderSpotify() {
+    scrollTexts();
     if (!spotify) return;
     renderSpotifySetup();
     var s = spotify, panel = $('spotifyListPanel'), list = $('spotifyItems');
@@ -862,6 +895,7 @@
   // ---- Categories ----
   function option(value, label) { var o = el('option', null, label); o.value = value; return o; }
   function renderCategories() {
+    scrollTexts();
     var parent = $('categoryParent'), keep = parent.value; parent.innerHTML = '';
     parent.appendChild(option('', t.topLevel));
     data.categories.forEach(function (c) { parent.appendChild(option(c.id, t.under + c.label)); });

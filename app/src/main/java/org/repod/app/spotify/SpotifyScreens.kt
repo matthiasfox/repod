@@ -201,6 +201,8 @@ fun SpotifyCollectionScreen(entry: SpotifyEntry, categoryLabel: String, playback
     var tracks by remember(entry.uri) { mutableStateOf<List<SpotifyTrack>?>(null) }
     LaunchedEffect(entry.uri) { Spotify.tracks(context, entry.uri) { tracks = it } }
     val title = entry.item?.title ?: stringResource(R.string.spotify_untitled)
+    // Own covers per track only where they differ (e.g. a playlist of episodes); an album's tracks share its cover.
+    val trackArtwork = remember(tracks) { tracks.orEmpty().mapNotNullTo(HashSet()) { it.imageRef }.size > 1 }
     androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.testTag("spotify-collection")) {
         item {
@@ -242,6 +244,7 @@ fun SpotifyCollectionScreen(entry: SpotifyEntry, categoryLabel: String, playback
             ) {
                 if (selected) org.repod.app.ui.components.RePodGlyph(RePodIcon.SOUND, Accent, Modifier.size(22.dp))
                 else Text("%02d".format(java.util.Locale.ROOT, position + 1), color = Muted, style = MaterialTheme.typography.labelLarge)
+                if (trackArtwork) SpotifyArtwork(track.imageRef, Modifier.size(48.dp))
                 Column(Modifier.weight(1f)) {
                     Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     track.artist?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }

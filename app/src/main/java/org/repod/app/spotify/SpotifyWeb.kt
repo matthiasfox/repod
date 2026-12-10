@@ -78,27 +78,55 @@ object WebCatalog : SpotifyCatalog {
      * Web API changes; other playlists answer 403 and are then played as a whole. Album tracks are always listed.
      * Each entry keeps its position in the context, so skipToIndex starts the right one even if some are hidden.
      */
-    override fun tracks(context: Context, uri: String, result: (List<SpotifyTrack>?) -> Unit) = background(result) {
-        val token = token(context) ?: return@background null
+    override fun tracks(context: Context, uri: String, result: (List<SpotifyTrack>?) -> Unit) {
         val parts = uri.split(':')
-        if (parts.size != 3 || !ID.matches(parts[2])) return@background null
-        val first = when (parts[1]) {
-            "playlist" -> "/v1/playlists/${parts[2]}/items?limit=50"
-            "album" -> "/v1/albums/${parts[2]}/tracks?limit=50"
-            else -> return@background null
+        if (parts.size != 3 || !ID.matches(parts[2]) || parts[1] !in setOf("playlist", "album")) return result(null)
+        background(result, "${parts[1]} tracks") {
+            val token = token(context) ?: return@background null
+            if (parts[1] == "playlist") {
+                var position = 0
+                pages(token, "/v1/playlists/${parts[2]}/items?limit=50") { entry ->
+                    val index = position++
+                    (entry.optJSONObject("item") ?: entry.optJSONObject("track"))?.toTrack(index)
+                }
+            } else albumTracks(token, parts[2])
         }
+    }
+
+    /**
+     * Album tracks come with the album itself (the same request that already gives names and artwork); longer
+     * albums continue with the "next" link Spotify gives. The separate tracks endpoint is the fallback.
+     */
+    private fun albumTracks(token: String, id: String): List<SpotifyTrack> {
+        val album = get(token, "/v1/albums/$id")
+        val first = album.optJSONObject("tracks") ?: return pagesFrom(token, "/v1/albums/$id/tracks?limit=50")
+        val tracks = mutableListOf<SpotifyTrack>()
+        fun add(page: JSONObject) {
+            val items = page.optJSONArray("items") ?: return
+            for (i in 0 until items.length()) items.optJSONObject(i)?.toTrack(tracks.size)?.let(tracks::add)
+        }
+        add(first)
+        var next = first.optString("next").takeIf { it.startsWith(API) }
+        while (next != null && tracks.size < MAX_ITEMS) {
+            val page = get(token, next.removePrefix(API))
+            add(page)
+            next = page.optString("next").takeIf { it.startsWith(API) }
+        }
+        return tracks
+    }
+
+    private fun pagesFrom(token: String, first: String): List<SpotifyTrack> {
         var position = 0
-        pages(token, first) { entry ->
-            val index = position++
-            val track = if (parts[1] == "album") entry else entry.optJSONObject("item") ?: entry.optJSONObject("track")
-            track?.toTrack(index)
-        }
+        return pages(token, first) { it.toTrack(position++) }
     }
 
     private fun JSONObject.toTrack(index: Int): SpotifyTrack? {
         val uri = optString("uri").takeIf { it.startsWith("spotify:") } ?: return null
         val artists = optJSONArray("artists")?.let { list -> (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("name") }.joinToString(", ") }
-        return SpotifyTrack(uri, optString("name"), artists?.takeIf(String::isNotBlank), optLong("duration_ms"), index)
+        // Spotify lists images largest first; the smallest is enough for a list row.
+        val image = optJSONObject("album")?.optJSONArray("images")?.let { images -> images.optJSONObject(images.length() - 1)?.optString("url") }
+            ?.takeIf { it.startsWith("https://") }
+        return SpotifyTrack(uri, optString("name"), artists?.takeIf(String::isNotBlank), optLong("duration_ms"), index, image)
     }
 
     override fun image(url: String, result: (Bitmap?) -> Unit) = background(result) {
@@ -133,8 +161,8 @@ object WebCatalog : SpotifyCatalog {
     private fun get(token: String, path: String): JSONObject {
         val connection = open(URL(API + path)).apply { setRequestProperty("Authorization", "Bearer $token") }
         try {
-            if (connection.responseCode == 401) { accessToken = null; error("unauthorized") }
-            check(connection.responseCode == 200) { "HTTP ${connection.responseCode}" }
+            if (connection.responseCode == 401) accessToken = null
+            if (connection.responseCode != 200) throw HttpStatus(connection.responseCode)
             return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         } finally { connection.disconnect() }
     }
@@ -167,9 +195,14 @@ object WebCatalog : SpotifyCatalog {
         connectTimeout = 15_000; readTimeout = 20_000; instanceFollowRedirects = false
     }
 
-    private fun <T> background(result: (T?) -> Unit, work: () -> T?) {
+    /** A Web API answer other than 200; only the status code is ever logged, never content or ids. */
+    private class HttpStatus(val code: Int) : Exception("HTTP $code")
+
+    private fun <T> background(result: (T?) -> Unit, what: String = "request", work: () -> T?) {
         worker.execute {
-            val value = runCatching(work).onFailure { android.util.Log.w("RePodSpotify", "Web API request failed: ${it.javaClass.simpleName}") }.getOrNull()
+            val value = runCatching(work).onFailure {
+                android.util.Log.w("RePodSpotify", "Web API $what failed: " + ((it as? HttpStatus)?.let { status -> "HTTP ${status.code}" } ?: it.javaClass.simpleName))
+            }.getOrNull()
             main.post { result(value) }
         }
     }

@@ -121,7 +121,6 @@ class VolumeControl private constructor(private val context: Context) {
 
     /** Kept for native-level callers; app controls use setPercent for sub-step precision. */
     fun setLevel(level: Int) = setPercent(level * 100f / mutableState.value.maximum)
-    fun adjust(direction: Int) = setPercent(mutableState.value.precisePercent + direction)
 
     fun setPercent(percent: Float) {
         if (!percent.isFinite() || changing) return
@@ -156,6 +155,13 @@ class VolumeControl private constructor(private val context: Context) {
         else if (!shouldEnforce() && native != lastNative) desiredPercent = nativePercent
         // An external reduction (including Android's own safe-volume restriction) must never be undone.
         desiredPercent = desiredPercent.coerceIn(0f, min(nativePercent, ceiling.toFloat()))
+        // Volume keys are off in rePod, but Android hands them straight to the playing app when rePod does not
+        // get them (Spotify, or the screen is off). An increase rePod did not make is taken back. Reductions stay:
+        // they can be Android's own hearing protection.
+        if (shouldEnforce() && lastMaximum == maximum && lastNative in 0 until native) {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, lastNative, 0)
+            native = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        }
         if (shouldEnforce() && native > limit) {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, limit, 0)
             native = audio.getStreamVolume(AudioManager.STREAM_MUSIC)

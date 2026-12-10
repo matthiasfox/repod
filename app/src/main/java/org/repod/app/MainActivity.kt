@@ -174,12 +174,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (!exiting && !authenticating && HardwareKeyPolicy.handle(event, volume::adjust)) return true
+        if (!exiting && !authenticating && HardwareKeyPolicy.handle(event)) return true
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (!exiting && !authenticating && HardwareKeyPolicy.handle(event, volume::adjust)) return true
+        if (!exiting && !authenticating && HardwareKeyPolicy.handle(event)) return true
         return super.onKeyUp(keyCode, event)
     }
 

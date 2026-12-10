@@ -1,5 +1,6 @@
 package org.repod.app.admin
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -118,7 +119,7 @@ private fun Section(key: String, title: String, count: Int, openByDefault: Boole
         .padding(start = (depth * 16).dp, top = 12.dp, bottom = 6.dp).testTag("assign-section"), verticalAlignment = Alignment.CenterVertically) {
         Text(if (open) "▾" else "▸", color = Accent, style = PixelLabel, modifier = Modifier.width(20.dp))
         Text(title, style = if (depth == 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            modifier = Modifier.weight(1f).scrollingText(), maxLines = 1)
         Text(count.toString(), color = Muted, style = PixelLabel)
     }
     if (open) content()
@@ -131,8 +132,8 @@ private fun AssignRow(item: Assignable, categories: List<Category>, tag: String,
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             leading(item)
             Column(Modifier.weight(1f)) {
-                Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                item.subtitle?.let { Text(it, color = Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(item.title, maxLines = 1, modifier = Modifier.scrollingText())
+                item.subtitle?.let { Text(it, color = Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.scrollingText()) }
             }
             Switch(checked = item.approved, onCheckedChange = onApprove)
         }
@@ -144,3 +145,10 @@ private fun AssignRow(item: Assignable, categories: List<Category>, tag: String,
         }
     }
 }
+
+/**
+ * Long titles (e.g. "… (Hörspiel)" vs "… (Soundtrack)") scroll instead of being cut, so similar entries can be told
+ * apart while approving and sorting. Only text that does not fit moves.
+ */
+internal fun Modifier.scrollingText(): Modifier =
+    basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_500, repeatDelayMillis = 2_000)

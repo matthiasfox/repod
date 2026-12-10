@@ -15,7 +15,9 @@ data class SpotifyItem(val id: String, val uri: String, val title: String, val s
     val releaseDate: String? = null)
 
 /** One entry of a playlist or album; [index] is its position in that context, as App Remote's skipToIndex expects. */
-data class SpotifyTrack(val uri: String, val title: String, val artist: String?, val durationMs: Long, val index: Int)
+data class SpotifyTrack(val uri: String, val title: String, val artist: String?, val durationMs: Long, val index: Int,
+    /** The track's own album artwork (playlists only); album tracks share the album's cover. */
+    val imageRef: String? = null)
 
 data class SpotifyPlayback(val trackUri: String, val title: String, val artist: String?, val imageRef: String?,
     val isPaused: Boolean, val positionMs: Long, val durationMs: Long, val canSkipNext: Boolean, val canSkipPrevious: Boolean,
