@@ -129,7 +129,10 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
                                 style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                    RePodClock()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RemoteSetupIndicator()
+                        RePodClock()
+                    }
                 }
             },
             bottomBar = {
@@ -157,6 +160,28 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
             }
         }
 
+    }
+}
+
+/**
+ * Shown while Options over Wi-Fi runs in the background. Tapping it shows the remaining time and offers to end
+ * the session; ending only closes access, so it needs no credential.
+ */
+@Composable
+private fun RemoteSetupIndicator() {
+    val context = LocalContext.current
+    val server = remember { org.repod.app.transfer.RemoteSetup.server(context) }
+    val state by server.state.collectAsStateWithLifecycle()
+    if (!state.running) return
+    var open by remember { mutableStateOf(false) }
+    GlyphButton(RePodIcon.WIFI, R.string.transfer_active, onClick = { open = true }, modifier = Modifier.testTag("remote-setup-indicator"))
+    if (open) {
+        val remaining = org.repod.app.transfer.rememberRemaining(state.running)
+        AlertDialog(onDismissRequest = { open = false }, title = { Text(stringResource(R.string.transfer_active)) },
+            text = { Text(stringResource(R.string.transfer_running_body, remaining)) },
+            confirmButton = { TextButton(onClick = { open = false; org.repod.app.transfer.RemoteSetup.stop() },
+                modifier = Modifier.testTag("remote-setup-end")) { Text(stringResource(R.string.transfer_end)) } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.transfer_keep)) } })
     }
 }
 

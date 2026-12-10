@@ -30,8 +30,8 @@
     <string name="device_credential_required">Lege zuerst in Android eine Gerätesperre fest.</string>
     <string name="device_auth_error">Android konnte die Freigabe nicht bestätigen. rePod bleibt geöffnet.</string>
     <string name="protection_error">Der Kiosk-Modus ließ sich nicht vollständig aktivieren.</string>
-    <string name="transfer_entry">Musik per WLAN übertragen</string>
-    <string name="transfer_title">Musik per WLAN</string>
+    <string name="transfer_entry">Optionen per WLAN</string>
+    <string name="transfer_title">Optionen per WLAN</string>
     <string name="transfer_step_browser">Am Computer im selben WLAN öffnen:</string>
     <string name="transfer_code_label">Code</string>
     <string name="transfer_qr">Oder mit einem Handy im selben WLAN scannen:</string>
@@ -44,11 +44,14 @@
         <item quantity="one">%1$d Datei konnte nicht übernommen werden.</item>
         <item quantity="other">%1$d Dateien konnten nicht übernommen werden.</item>
     </plurals>
-    <string name="transfer_approve">Neue Musik sofort freigeben</string>
-    <string name="transfer_approve_hint">Wenn aus, müssen neue Alben erst freigegeben werden.</string>
+    <string name="transfer_remaining">Endet in %1$s ohne Aktivität</string>
+    <string name="transfer_end">Beenden</string>
+    <string name="transfer_active">Optionen per WLAN ist an</string>
+    <string name="transfer_running_body">Endet in %1$s ohne Aktivität im Browser.</string>
+    <string name="transfer_keep">Weiterlaufen lassen</string>
     <string name="transfer_no_wifi">Kein WLAN. Über Verlassen → Einstellungen → WLAN verbinden.</string>
     <string name="transfer_retry">Erneut versuchen</string>
-    <string name="transfer_hint">Nur aktiv, solange diese Seite offen ist; endet nach 15 Minuten ohne Aktivität.</string>
+    <string name="transfer_hint">Läuft im Hintergrund weiter, auch bei ausgeschaltetem Bildschirm. Endet nach 15 Minuten ohne Aktivität im Browser.</string>
     <string name="import_audio">Audiodateien importieren</string>
     <string name="import_error">Einige Dateien ließen sich nicht importieren.</string>
     <string name="import_finished">Importiert. Bitte die neuen Inhalte in der Verwaltung freigeben.</string>
@@ -165,7 +168,7 @@
     <string name="options_group_music">Musik</string>
     <string name="options_group_device">Gerät</string>
     <string name="options_group_kiosk">Kiosk</string>
-    <string name="options_transfer_summary">Hochladen, sortieren, Cover und Backup vom Computer</string>
+    <string name="options_transfer_summary">Musik, Bibliothek, Spotify und Einstellungen vom Computer</string>
     <string name="options_library_summary">%1$d Alben · %2$d freigegeben</string>
     <string name="options_library_empty">Noch keine Musik</string>
     <string name="options_categories_summary">%d Kategorien</string>

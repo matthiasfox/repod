@@ -70,8 +70,15 @@ fun rememberSpotifyEntries(refreshKey: Any?): List<SpotifyEntry> {
     val context = LocalContext.current
     val known by Spotify.known.collectAsStateWithLifecycle()
     val settings = remember { SpotifySettings(context) }
-    val approved = remember(known, refreshKey) { settings.approved }
-    val assignments = remember(known, refreshKey) { settings.categories() }
+    // Approvals can also change from Options over Wi-Fi while the library is on screen.
+    var changes by remember { mutableIntStateOf(0) }
+    DisposableEffect(settings) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> changes++ }
+        settings.addListener(listener)
+        onDispose { settings.removeListener(listener) }
+    }
+    val approved = remember(known, refreshKey, changes) { settings.approved }
+    val assignments = remember(known, refreshKey, changes) { settings.categories() }
     // Quietly reconnects whenever rePod comes back to the front: Spotify drops idle App Remote connections.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(approved.isNotEmpty(), lifecycle) {

@@ -26,17 +26,26 @@ import org.repod.app.library.LibraryBackup
 import org.repod.app.library.LibraryStore
 import org.repod.app.library.flattened
 import org.repod.app.library.label
+import org.repod.app.settings.VolumeControl
+import org.repod.app.spotify.Spotify
+import org.repod.app.spotify.SpotifyConnection
+import org.repod.app.spotify.SpotifyItem
 import org.repod.app.spotify.SpotifySettings
 import org.repod.app.ui.components.builtInCoverBitmap
 
 /**
- * Local-network music upload and library setup, started only from the authenticated transfer screen and
- * stopped when that screen closes. It accepts connections only from private/link-local addresses and
- * requires the one-time code shown on the device. Besides uploads it lets the administrator organise the
- * library from a computer: categories, approvals and assignments, the cover library, and a backup file of
- * that organisation (user decision 10 December). It never serves stored audio, Spotify content, the Spotify
- * token, credentials or other device data, and makes no outgoing connections; [MdnsResponder] only announces
- * the "repod.local" name on the local link.
+ * "Options over Wi-Fi": the local web page for setting up rePod from a computer, started only from the
+ * authenticated options ([RemoteSetup]) and ended after 15 idle minutes or with "End". It accepts connections
+ * only from private/link-local addresses and requires the one-time code shown on the device; writes must come
+ * from the page itself (same origin).
+ *
+ * What the page can do (user decisions 10 December): upload music and images; approve albums and sort them
+ * into categories; manage categories and the cover library; set up Spotify (Client ID, approving the user's own
+ * playlists and albums, their categories, disconnecting); set the maximum volume; download and restore a
+ * backup. It shows Spotify names, and the browser loads Spotify artwork directly from Spotify's image hosts.
+ * It never serves stored audio, the Spotify token, credentials or other device data, and cannot leave the
+ * kiosk, remove it or install updates. The server itself makes no outgoing connections except the Spotify
+ * Web API requests of the existing Spotify integration; [MdnsResponder] only announces "repod.local" locally.
  */
 class TransferServer(private val context: Context) {
     data class State(
@@ -63,9 +72,15 @@ class TransferServer(private val context: Context) {
     private val active = AtomicBoolean(false)
     @Volatile private var server: ServerSocket? = null
     @Volatile private var wrongCodes = 0
+    /** Default for uploads without an explicit choice from the page. */
     @Volatile var approveUploads = true
     @Volatile var lastActivity = 0L
         private set
+    /** "End" in the browser; [RemoteSetup] stops the whole session. */
+    @Volatile var onEnd: () -> Unit = {}
+    /** The user's Spotify playlists and albums, loaded once per session (names only in memory). */
+    @Volatile private var spotifyLibrary: List<SpotifyItem>? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private var workers = Executors.newFixedThreadPool(4)
     @Volatile private var mdns: MdnsResponder? = null
 
@@ -100,6 +115,7 @@ class TransferServer(private val context: Context) {
         mdns?.stop()
         mdns = null
         sessions.clear()
+        spotifyLibrary = null
         workers.shutdownNow()
         mutableState.value = State()
     }
@@ -125,17 +141,28 @@ class TransferServer(private val context: Context) {
         val input = BufferedInputStream(client.getInputStream())
         val output = client.getOutputStream()
         val request = try { readRequest(input) } catch (_: Exception) { respond(output, 400, "text/plain", "Bad request"); return } ?: return
-        lastActivity = android.os.SystemClock.elapsedRealtime()
+        val key = "${request.method} ${request.path}"
+        // The page's status poll shows the countdown; it must not keep the session alive by itself.
+        if (key != "GET /api/status") lastActivity = android.os.SystemClock.elapsedRealtime()
         val authorized = request.cookie("repod")?.let { it in sessions } == true
         // Changes come only from this page itself: browsers send Origin with every cross-site write.
         val sameOrigin = request.headers["origin"].let { it == null || it == "http://" + request.headers["host"] }
-        val key = "${request.method} ${request.path}"
         when {
             key == "GET /" -> respond(output, 200, "text/html; charset=utf-8", page())
             key == "GET /font.ttf" -> respond(output, 200, "font/ttf", font(), "Cache-Control: max-age=86400\r\n")
+            key == "GET /spotify-logo.svg" -> respond(output, 200, "image/svg+xml", spotifyLogo, "Cache-Control: max-age=86400\r\n")
             key == "POST /api/login" -> login(request, output)
             !authorized -> respond(output, 401, "application/json", """{"error":"code"}""")
             request.method != "GET" && !sameOrigin -> respond(output, 403, "application/json", """{"error":"origin"}""")
+            key == "GET /api/status" -> respond(output, 200, "application/json", JSONObject()
+                .put("remaining", ((lastActivity + RemoteSetup.IDLE_MS - android.os.SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)).toString())
+            key == "POST /api/end" -> { respond(output, 200, "application/json", """{"ok":true}"""); onEnd() }
+            key == "GET /api/device" -> respond(output, 200, "application/json", deviceJson())
+            key == "POST /api/device" -> device(readJson(request), output)
+            key == "GET /api/spotify" -> respond(output, 200, "application/json; charset=utf-8", spotifyJson(request.query["reload"] == "1"))
+            key == "POST /api/spotify/client" -> ok(output, readJson(request)?.optString("clientId")?.let { SpotifySettings(context).setClientId(it) } == true)
+            key == "POST /api/spotify/item" -> spotifyItem(readJson(request), output)
+            key == "POST /api/spotify/forget" -> { onMain { Spotify.forget(context) }; spotifyLibrary = null; ok(output, true) }
             key == "GET /api/library" -> respond(output, 200, "application/json; charset=utf-8", libraryJson())
             key == "GET /api/image" -> image(library.coverImage(request.query["name"].orEmpty()), output)
             key == "GET /api/original" -> image(request.query["id"]?.let(library::originalArtwork), output)
@@ -208,7 +235,7 @@ class TransferServer(private val context: Context) {
         val result = try { LibraryBackup.restore(context, readExactly(request.body, length.toInt())) }
             catch (_: IllegalArgumentException) { respond(output, 422, "application/json", """{"error":"backup"}"""); return }
         respond(output, 200, "application/json; charset=utf-8", JSONObject().put("ok", true).put("categories", result.categories)
-            .put("albums", result.albums).put("missing", JSONArray(result.missing)).put("spotify", result.spotify).put("images", result.images).toString())
+            .put("albums", result.albums).put("missing", JSONArray(result.missing)).put("spotify", result.spotify).put("images", result.images).put("settings", result.settings).toString())
     }
 
     private fun login(request: Request, output: OutputStream) {
@@ -239,7 +266,8 @@ class TransferServer(private val context: Context) {
         val target = library.uploadTarget()
         try {
             target.outputStream().use { copyExactly(request.body, it, length) }
-            val result = library.importUpload(target, request.query["folder"], name, approveUploads)
+            val approve = request.query["approve"]?.let { it == "1" } ?: approveUploads
+            val result = library.importUpload(target, request.query["folder"], name, approve)
             mutableState.value = mutableState.value.let { it.copy(received = it.received + if (result.duplicate) 0 else 1,
                 lastTitle = result.trackTitle ?: result.collectionTitle) }
             respond(output, 200, "application/json; charset=utf-8", JSONObject().put("ok", true).put("album", result.collectionTitle)
@@ -273,7 +301,7 @@ class TransferServer(private val context: Context) {
         }
     }
 
-    /** Everything the page needs to organise the library; no audio, no Spotify titles or artwork. */
+    /** Everything the page needs to organise the local library; no audio. */
     private fun libraryJson(): String {
         val categories = library.categories()
         return JSONObject()
@@ -293,6 +321,102 @@ class TransferServer(private val context: Context) {
             .put("builtInCovers", Covers.COUNT)
             .put("spotifyItems", SpotifySettings(context).approved.size)
             .toString()
+    }
+
+    private fun deviceJson() = JSONObject().put("maximumVolume", VolumeControl.storedMaximum(context))
+        .put("version", runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty())
+        .toString()
+
+    private fun device(json: JSONObject?, output: OutputStream) {
+        val maximum = json?.optInt("maximumVolume", -1)?.takeIf { it in 0..100 }
+        if (maximum != null) VolumeControl.setMaximumFromAnyThread(context, maximum)
+        ok(output, maximum != null)
+    }
+
+    /** Setup state plus the user's own playlists and albums with their approval and categories. */
+    private fun spotifyJson(reload: Boolean): String {
+        val settings = SpotifySettings(context)
+        val signedIn = settings.clientId != null && Spotify.signedIn(context)
+        if (signedIn && (reload || spotifyLibrary == null)) spotifyLibrary = awaitMain<List<SpotifyItem>?>(30_000) { done -> Spotify.library(context, done) }
+        val approved = settings.approved
+        val assigned = settings.categories()
+        val known = Spotify.known.value
+        val loaded = spotifyLibrary.orEmpty()
+        val items = (loaded + approved.filter { uri -> loaded.none { it.uri == uri } }.map { uri -> known[uri] ?: SpotifyItem(uri, uri, "", null, null) })
+            .distinctBy { it.uri }
+        val connection = when (val state = Spotify.connection.value) {
+            SpotifyConnection.Off -> "off"
+            SpotifyConnection.Connecting -> "connecting"
+            SpotifyConnection.Connected -> "connected"
+            is SpotifyConnection.Failed -> "failed:" + state.reason.name.lowercase(java.util.Locale.ROOT)
+        }
+        return JSONObject().put("clientId", settings.clientId ?: "").put("signedIn", signedIn).put("connection", connection)
+            .put("libraryFailed", signedIn && spotifyLibrary == null)
+            .put("redirectUri", SpotifySettings.REDIRECT_URI).put("packageName", context.packageName)
+            .put("fingerprint", org.repod.app.spotify.signingFingerprint(context) ?: "")
+            .put("items", JSONArray().apply {
+                items.forEach { item ->
+                    val parts = item.uri.split(':')
+                    put(JSONObject().put("uri", item.uri).put("title", item.title).put("subtitle", item.subtitle ?: "")
+                        .put("kind", parts.getOrNull(1) ?: "").put("approved", item.uri in approved)
+                        .put("categories", JSONArray(assigned[item.uri].orEmpty().toList()))
+                        .put("image", item.imageRef?.takeIf { it.startsWith("https://") } ?: "")
+                        .put("link", if (parts.size == 3) "https://open.spotify.com/${parts[1]}/${parts[2]}" else "https://open.spotify.com/"))
+                }
+            }).toString()
+    }
+
+    private fun spotifyItem(json: JSONObject?, output: OutputStream) {
+        val uri = json?.optString("uri")?.takeIf(SpotifySettings::isValidUri)
+        if (uri == null) { ok(output, false); return }
+        val settings = SpotifySettings(context)
+        if (json.has("approved")) {
+            settings.setApproved(uri, json.getBoolean("approved"))
+            if (json.getBoolean("approved")) onMain { Spotify.resolveApproved(context) }
+        }
+        val categories = json.optJSONArray("categories")?.let { array -> withAncestors((0 until array.length()).mapTo(HashSet(), array::getString)) }
+        ok(output, categories == null || settings.setCategories(uri, categories))
+    }
+
+    /** Choosing a sub-category also files the item under its parents, as on the device. */
+    private fun withAncestors(ids: Set<String>): Set<String> {
+        val byId = library.categories().associateBy { it.id }
+        val result = HashSet<String>()
+        ids.forEach { start ->
+            var id: String? = start
+            var depth = 0
+            while (id != null && id in byId && result.add(id) && depth++ < 64) id = byId[id]?.parentId
+        }
+        return result
+    }
+
+    private fun onMain(work: () -> Unit) { main.post(work) }
+
+    /** Runs a callback-style call on the main thread and waits for its result on this worker thread. */
+    private fun <T> awaitMain(timeoutMs: Long, call: (done: (T) -> Unit) -> Unit): T? {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        val result = java.util.concurrent.atomic.AtomicReference<T?>(null)
+        main.post { call { value -> result.set(value); latch.countDown() } }
+        return if (latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) result.get() else null
+    }
+
+    /** Spotify's official logo for the attribution on the page, converted unaltered from the app's vector. */
+    private val spotifyLogo by lazy { vectorToSvg(org.repod.app.R.drawable.spotify_logo_white) }
+
+    private fun vectorToSvg(resource: Int): ByteArray {
+        val android = "http://schemas.android.com/apk/res/android"
+        val svg = StringBuilder()
+        val parser = context.resources.getXml(resource)
+        try {
+            while (parser.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType != org.xmlpull.v1.XmlPullParser.START_TAG) continue
+                when (parser.name) {
+                    "vector" -> svg.append("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${parser.getAttributeFloatValue(android, "viewportWidth", 0f)} ${parser.getAttributeFloatValue(android, "viewportHeight", 0f)}">""")
+                    "path" -> svg.append("""<path fill="#fff" d="${parser.getAttributeValue(android, "pathData").orEmpty().replace("\"", "")}"/>""")
+                }
+            }
+        } finally { parser.close() }
+        return svg.append("</svg>").toString().toByteArray()
     }
 
     private fun coverJson(choice: LibraryStore.CoverChoice) = when (choice) {
@@ -356,7 +480,7 @@ class TransferServer(private val context: Context) {
         val cache = if (extraHeaders.startsWith("Cache-Control")) "" else "Cache-Control: no-store\r\n"
         output.write(("HTTP/1.1 $status $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n" +
             "${cache}X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n" +
-            "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'\r\n" +
+            "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://i.scdn.co https://*.scdn.co https://*.spotifycdn.com; font-src 'self'\r\n" +
             "Connection: close\r\n$extraHeaders\r\n").toByteArray())
         output.write(body)
         output.flush()

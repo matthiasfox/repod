@@ -180,7 +180,7 @@ private fun statusText(connection: SpotifyConnection) = when (connection) {
 
 /** SHA-1 of rePod's signing certificate, which Spotify's dashboard asks for. */
 @Suppress("DEPRECATION")
-private fun signingFingerprint(context: Context): String? = runCatching {
+internal fun signingFingerprint(context: Context): String? = runCatching {
     val packages = context.packageManager
     val certificate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
         packages.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.apkContentsSigners?.firstOrNull()

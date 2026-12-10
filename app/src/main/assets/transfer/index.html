@@ -6,319 +6,669 @@
 <title>rePod</title>
 <style>
   @font-face { font-family: "VT323"; src: url("/font.ttf") format("truetype"); font-display: swap; }
-  :root { color-scheme: dark; --bg:#17130f; --panel:#241e19; --line:#3a3029; --accent:#f0b44c; --muted:#b3a797; --blue:#8fc3d3; --cream:#f5eee2; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--cream); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width:960px; margin:0 auto; padding:28px 20px 64px; }
-  .pixel, .logo, h1, h2, nav button, .count { font-family: "VT323", ui-monospace, monospace; letter-spacing:.02em; }
-  .logo { color:var(--accent); font-size:30px; line-height:1; }
-  .lcd { display:inline-block; background:#2a2115; color:var(--accent); border:2px solid #4b3a22; border-radius:8px; padding:2px 10px;
-    box-shadow: inset 0 0 12px rgba(240,180,76,.18); text-shadow: 0 0 6px rgba(240,180,76,.45); }
-  h1 { font-size:40px; font-weight:400; margin:10px 0 20px; }
-  h2 { font-size:28px; font-weight:400; margin:0 0 12px; color:var(--accent); }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:20px; margin-bottom:18px; }
-  .muted { color:var(--muted); }
+  :root {
+    color-scheme: dark;
+    --bg:#14100c; --panel:#1f1914; --panel2:#29211a; --line:#3a2f26; --line2:#4d3f33;
+    --accent:#f0b44c; --accent-soft:rgba(240,180,76,.14); --cream:#f5eee2; --muted:#a99d8d; --cool:#8fc3d3;
+    --radius:16px;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--cream); }
+  body { font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height:100vh;
+    background-image: radial-gradient(1200px 600px at 10% -10%, rgba(240,180,76,.07), transparent 60%); }
+  .pixel { font-family:"VT323", ui-monospace, monospace; letter-spacing:.02em; font-weight:400; }
   .hidden { display:none !important; }
-  input[type=text] { font:inherit; padding:9px 12px; border-radius:10px; border:2px solid #4b4037; background:#120f0c; color:#fff; }
-  #code { font-family:"VT323", monospace; font-size:36px; letter-spacing:.3em; width:9ch; }
-  select { font:inherit; padding:8px 10px; border-radius:10px; border:2px solid #4b4037; background:#120f0c; color:#fff; }
-  button, label.button, a.button { display:inline-block; font:inherit; font-weight:600; border:0; border-radius:999px; padding:9px 18px; margin:4px 6px 0 0;
-    background:var(--accent); color:#1a140c; cursor:pointer; text-decoration:none; }
-  .secondary { background:transparent !important; color:var(--accent) !important; border:2px solid var(--accent) !important; }
-  .small { padding:4px 12px !important; font-size:14px; }
-  .danger { background:transparent !important; color:var(--blue) !important; border:2px solid #45616a !important; }
-  nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; border-bottom:2px solid var(--line); }
-  nav button { background:transparent; color:var(--muted); border-radius:10px 10px 0 0; margin:0; font-size:24px; font-weight:400; padding:4px 16px; }
-  nav button.active { background:var(--panel); color:var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
-  #drop { border:3px dashed #4b4037; border-radius:18px; padding:36px 20px; text-align:center; transition:.15s; }
-  #drop.over { border-color:var(--accent); background:#3a2c17; }
-  #drop strong { display:block; font-size:21px; margin-bottom:8px; }
-  ul { list-style:none; padding:0; margin:0; }
-  #queue li { padding:7px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; }
-  #queue li span:last-child { color:var(--muted); white-space:nowrap; }
-  #queue li.ok span:last-child { color:var(--accent); }
-  #queue li.err span:last-child { color:var(--blue); }
-  progress { width:100%; height:10px; accent-color:var(--accent); }
-  .error { color:var(--blue); }
+  .muted { color:var(--muted); }
+  a { color:var(--accent); }
+  h2 { font:400 30px/1.1 "VT323", ui-monospace, monospace; margin:0 0 4px; color:var(--cream); }
+  h3 { margin:18px 0 10px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.12em; }
+  .lead { margin:0 0 18px; color:var(--muted); }
+
+  /* ---- Header ---- */
+  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:16px; padding:14px 24px;
+    background:rgba(20,16,12,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:baseline; gap:12px; flex:1; min-width:0; }
+  .wordmark { font:400 34px/1 "VT323", monospace; color:var(--accent); text-shadow:0 0 10px rgba(240,180,76,.35); }
+  .wordmark span { color:var(--cream); text-shadow:none; }
+  .brand small { color:var(--muted); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lcd { font:400 26px/1 "VT323", monospace; color:var(--accent); background:#241a0e; border:1px solid #5a4423; border-radius:8px;
+    padding:4px 12px 3px; box-shadow:inset 0 0 14px rgba(240,180,76,.16); text-shadow:0 0 6px rgba(240,180,76,.5); white-space:nowrap; }
+  .lcd.low { color:#ffcf7d; animation:blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.45; } }
+
+  /* ---- Layout ---- */
+  .shell { display:grid; grid-template-columns:210px 1fr; gap:28px; max-width:1240px; margin:0 auto; padding:26px 24px 80px; }
+  nav { position:sticky; top:86px; align-self:start; display:flex; flex-direction:column; gap:4px; }
+  nav button { all:unset; cursor:pointer; display:flex; align-items:center; gap:12px; padding:9px 14px; border-radius:12px;
+    font:400 24px/1 "VT323", monospace; color:var(--muted); }
+  nav button:hover { background:var(--panel); color:var(--cream); }
+  nav button.active { background:var(--accent-soft); color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
+  nav button:focus-visible { outline:2px solid var(--accent); }
+  nav .glyph { width:20px; text-align:center; }
+  @media (max-width: 820px) {
+    header { padding:12px 16px; }
+    .brand small { display:none; }
+    .shell { grid-template-columns:1fr; padding:14px 14px 80px; gap:14px; }
+    nav { position:static; flex-direction:row; overflow-x:auto; gap:2px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+    nav button { padding:7px 12px; font-size:22px; white-space:nowrap; }
+    nav button.active { box-shadow:inset 0 -3px 0 var(--accent); }
+    nav .glyph { display:none; }
+    .cards { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+    .card .body { padding:10px; }
+    .row { flex-wrap:wrap; }
+    .row .actions { width:100%; justify-content:flex-start; }
+  }
+
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:22px; margin-bottom:18px; }
+  .panel.flat { background:transparent; border-style:dashed; }
+  .head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+
+  /* ---- Controls ---- */
+  button, .button { font:600 14px/1 system-ui, sans-serif; border:0; border-radius:999px; padding:10px 18px; cursor:pointer;
+    background:var(--accent); color:#1b140b; text-decoration:none; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+  button:hover, .button:hover { filter:brightness(1.08); }
+  button:disabled { opacity:.5; cursor:default; }
+  .ghost { background:transparent; color:var(--accent); box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .quiet { background:var(--panel2); color:var(--cream); }
+  .danger { background:transparent; color:var(--cool); box-shadow:inset 0 0 0 1.5px #45616a; }
+  .small { padding:7px 12px; font-size:13px; }
+  button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  input[type=text], input[type=search], select { font:inherit; color:var(--cream); background:#110d0a; border:1.5px solid var(--line2);
+    border-radius:10px; padding:9px 12px; min-width:0; }
+  input[type=search] { width:min(320px, 100%); }
+  .segmented { display:inline-flex; background:#110d0a; border:1.5px solid var(--line2); border-radius:999px; padding:3px; }
+  .segmented button { background:transparent; color:var(--muted); padding:6px 12px; font-size:13px; }
+  .segmented button.on { background:var(--accent-soft); color:var(--accent); }
+  .toggle { display:inline-flex; align-items:center; gap:10px; cursor:pointer; color:var(--muted); font-size:13px; user-select:none; }
+  .toggle input { appearance:none; -webkit-appearance:none; width:40px; height:22px; border-radius:999px; background:#3b3128; position:relative;
+    cursor:pointer; transition:background .15s; margin:0; flex:none; }
+  .toggle input::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--cream); transition:transform .15s; }
+  .toggle input:checked { background:var(--accent); }
+  .toggle input:checked::after { transform:translateX(18px); background:#1b140b; }
+  .toggle input:checked + span { color:var(--cream); }
+
+  /* ---- Login / end ---- */
+  .center { min-height:calc(100vh - 70px); display:grid; place-items:center; padding:24px; }
+  .gate { width:min(520px, 100%); text-align:center; padding:34px 28px; }
+  .gate h2 { font-size:38px; margin-bottom:6px; }
+  .digits { display:flex; justify-content:center; gap:10px; margin:26px 0 8px; }
+  .digits input { width:52px; height:68px; text-align:center; font:400 46px/1 "VT323", monospace; color:var(--accent); caret-color:var(--accent);
+    background:#241a0e; border:1.5px solid #5a4423; border-radius:10px; box-shadow:inset 0 0 14px rgba(240,180,76,.14); padding:0; }
+  .digits input:focus { border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft), inset 0 0 14px rgba(240,180,76,.2); }
+  .digits .gap { width:10px; }
+  .shake { animation:shake .35s; }
+  @keyframes shake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+  .error { color:var(--cool); }
+  @media (max-width: 420px) { .digits { gap:6px; } .digits input { width:42px; height:58px; font-size:38px; } .digits .gap { width:4px; } }
+
+  /* ---- Upload ---- */
+  #drop { border:2px dashed var(--line2); border-radius:var(--radius); padding:44px 20px; text-align:center; transition:.15s; background:var(--panel); }
+  #drop.over { border-color:var(--accent); background:#2c2114; }
+  #drop .big { font:400 34px/1.1 "VT323", monospace; display:block; margin-bottom:8px; }
+  #drop .toolbar { justify-content:center; margin-top:18px; }
+  .queue { list-style:none; padding:0; margin:14px 0 0; max-height:360px; overflow:auto; }
+  .queue li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .queue li span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .queue li span:last-child { color:var(--muted); white-space:nowrap; }
+  .queue li.ok span:last-child { color:var(--accent); }
+  .queue li.err span:last-child { color:var(--cool); }
+  .bar { height:8px; border-radius:99px; background:#110d0a; overflow:hidden; border:1px solid var(--line); }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+
+  /* ---- Cards ---- */
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .card.off { opacity:.62; }
+  .card .art { position:relative; aspect-ratio:1; background:#0d0a08; }
+  .card .art img { width:100%; height:100%; object-fit:cover; display:block; }
+  .card .art .spotify-art { position:absolute; inset:10px; width:auto; height:auto; border-radius:4px; }
+  .card .art button.edit { position:absolute; right:8px; bottom:8px; background:rgba(20,16,12,.85); color:var(--cream); padding:6px 10px; font-size:12px; }
+  .card .body { padding:12px 12px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .card .title { font-weight:650; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .card .sub { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .card .foot { margin-top:auto; padding-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; min-height:22px; }
+  .chip { font-size:12px; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:1px 9px; }
+  .chip.none { color:var(--muted); background:transparent; padding-left:0; }
+  .chipbutton { all:unset; cursor:pointer; display:flex; flex-wrap:wrap; gap:4px; border-radius:8px; padding:2px; margin:-2px; }
+  .chipbutton:hover .chip.none { color:var(--cream); }
+  .chipbutton:focus-visible { outline:2px solid var(--accent); }
+  .linkout { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); text-decoration:none; }
+  .linkout:hover { color:var(--cream); }
+  .linkout img { height:14px; }
+  .empty { text-align:center; padding:36px 10px; color:var(--muted); }
+
+  /* ---- Rows (categories) ---- */
   .row { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); }
   .row:last-child { border-bottom:0; }
+  .row .thumb { width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; background:#000; }
   .row .main { flex:1; min-width:0; }
-  .row .title { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
-  .thumb { width:56px; height:56px; border-radius:8px; object-fit:cover; background:#000; flex:none; border:1px solid var(--line); }
-  .chip { display:inline-block; font-size:13px; color:var(--blue); border:1px solid #45616a; border-radius:999px; padding:0 8px; margin:2px 4px 0 0; }
-  .switch { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:14px; cursor:pointer; white-space:nowrap; }
-  .switch input { width:18px; height:18px; accent-color:var(--accent); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
-  .tile { position:relative; background:none; border:2px solid transparent; border-radius:10px; padding:0; margin:0; cursor:pointer; }
-  .tile img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; }
-  .tile.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
-  .tile .badge { position:absolute; left:6px; bottom:6px; font-size:12px; background:rgba(23,19,15,.85); color:var(--cream); border-radius:6px; padding:0 6px; }
-  .card { background:#1d1814; border:1px solid var(--line); border-radius:12px; padding:8px; }
-  .card img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; display:block; }
-  .card .muted { font-size:13px; margin:4px 0 0; }
-  dialog { background:var(--panel); color:var(--cream); border:1px solid var(--line); border-radius:18px; width:min(760px, 94vw); max-height:88vh; padding:20px; }
-  dialog::backdrop { background:rgba(0,0,0,.65); }
-  .tree label { display:flex; align-items:center; gap:8px; padding:5px 0; cursor:pointer; }
-  .tree input { width:18px; height:18px; accent-color:var(--accent); }
-  .count { color:var(--accent); font-size:20px; }
-  .actions { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; }
-  .inline { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  h3 { margin:16px 0 8px; font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
-  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2a2115; color:var(--accent); border:2px solid #4b3a22; border-radius:10px; padding:8px 16px; }
+  .row .name { font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; align-items:center; }
+  .row .actions select { width:190px; padding:7px 10px; font-size:13px; }
+  .indent { color:var(--line2); font-family:"VT323", monospace; font-size:20px; }
+
+  /* ---- Cover grid ---- */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:10px; }
+  .tile { all:unset; cursor:pointer; border-radius:10px; overflow:hidden; aspect-ratio:1; box-shadow:0 0 0 2px transparent; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile:hover { box-shadow:0 0 0 2px var(--line2); }
+  .tile.selected { box-shadow:0 0 0 3px var(--accent); }
+  .tile:focus-visible { box-shadow:0 0 0 3px var(--cream); }
+  .imagecard { background:var(--panel2); border-radius:12px; overflow:hidden; }
+  .imagecard img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+  .imagecard div { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; font-size:12px; color:var(--muted); }
+
+  /* ---- Device ---- */
+  .meter { display:flex; align-items:center; gap:18px; margin:10px 0 6px; }
+  .meter .lcd { font-size:34px; min-width:92px; text-align:center; }
+  input[type=range] { flex:1; accent-color:var(--accent); height:28px; }
+  .kv { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; font-size:14px; }
+  .kv span:nth-child(3n+1) { color:var(--muted); }
+  .kv code { font:13px ui-monospace, monospace; color:var(--cream); overflow-wrap:anywhere; }
+  details summary { cursor:pointer; color:var(--accent); margin:14px 0 4px; }
+  .status { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); flex:none; }
+  .dot.on { background:var(--accent); box-shadow:0 0 8px rgba(240,180,76,.6); }
+  .spotify-logo { height:26px; display:block; }
+
+  /* ---- Dialog / toast ---- */
+  dialog { background:var(--panel); color:var(--cream); border:1px solid var(--line2); border-radius:18px; width:min(760px, 94vw);
+    max-height:88vh; padding:0; }
+  dialog.narrow { width:min(440px, 94vw); }
+  dialog::backdrop { background:rgba(8,6,4,.72); }
+  dialog .dhead { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; background:var(--panel); z-index:1; }
+  dialog .dhead h2 { font-size:28px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  dialog .dhead .toolbar { flex-wrap:nowrap; flex:none; }
+  dialog .dbody { padding:16px 22px 22px; }
+  dialog .dfoot { display:flex; justify-content:flex-end; gap:8px; padding:0 22px 20px; }
+  .tree label { display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:8px; cursor:pointer; }
+  .tree label:hover { background:var(--panel2); }
+  .tree input { width:18px; height:18px; accent-color:var(--accent); margin:0; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:20; }
 </style>
 </head>
 <body>
-<main>
-  <div class="logo">re / pod</div>
-  <h1 data-t="title"></h1>
+<header>
+  <div class="brand"><span class="wordmark">re<span>/</span>pod</span><small data-t="title"></small></div>
+  <span id="timer" class="lcd hidden" title=""></span>
+  <button id="end" class="ghost small hidden" type="button" data-t="end"></button>
+</header>
 
-  <section id="login" class="panel">
-    <p data-t="enterCode"></p>
-    <form id="loginForm" class="inline">
-      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Code">
-      <button type="submit" data-t="connect"></button>
-    </form>
+<!-- Code entry -->
+<section id="login" class="center hidden">
+  <form id="loginForm" class="panel gate">
+    <h2 data-t="welcome"></h2>
+    <p class="muted" data-t="enterCode"></p>
+    <div id="digits" class="digits"></div>
     <p id="loginError" class="error hidden" data-t="wrongCode"></p>
-  </section>
+    <p><button type="submit" data-t="connect"></button></p>
+  </form>
+</section>
 
-  <section id="app" class="hidden">
-    <nav>
-      <button data-tab="upload" data-t="tabUpload"></button>
-      <button data-tab="albums" data-t="tabAlbums"></button>
-      <button data-tab="categories" data-t="tabCategories"></button>
-      <button data-tab="covers" data-t="tabCovers"></button>
-      <button data-tab="backup" data-t="tabBackup"></button>
-    </nav>
+<!-- Session over -->
+<section id="ended" class="center hidden">
+  <div class="panel gate">
+    <h2 data-t="endedTitle"></h2>
+    <p class="muted" data-t="endedBody"></p>
+  </div>
+</section>
 
-    <div id="tab-upload" class="tab">
-      <div id="drop" class="panel">
-        <strong data-t="dropTitle"></strong>
-        <span class="muted" data-t="dropHint"></span><br>
-        <label class="button"><span data-t="chooseFiles"></span><input id="files" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.m4b,.jpg,.jpeg,.png" class="hidden"></label>
-        <label class="button secondary"><span data-t="chooseFolder"></span><input id="folder" type="file" webkitdirectory multiple class="hidden"></label>
-      </div>
-      <div id="queuePanel" class="panel hidden">
-        <p id="summary"></p>
-        <progress id="overall" max="1" value="0"></progress>
-        <ul id="queue"></ul>
-      </div>
-    </div>
+<div id="app" class="shell hidden">
+  <nav>
+    <button data-tab="upload"><span class="glyph">↑</span><span data-t="tabUpload"></span></button>
+    <button data-tab="albums"><span class="glyph">◫</span><span data-t="tabAlbums"></span></button>
+    <button data-tab="spotify"><span class="glyph">♪</span><span>Spotify</span></button>
+    <button data-tab="categories"><span class="glyph">▤</span><span data-t="tabCategories"></span></button>
+    <button data-tab="covers"><span class="glyph">▣</span><span data-t="tabCovers"></span></button>
+    <button data-tab="device"><span class="glyph">◉</span><span data-t="tabDevice"></span></button>
+  </nav>
 
-    <div id="tab-albums" class="tab hidden">
-      <div class="panel">
-        <h2 data-t="tabAlbums"></h2>
-        <div id="albums"></div>
-        <p id="spotifyNote" class="muted hidden"></p>
+  <main>
+    <!-- Upload -->
+    <section id="tab-upload" class="tab">
+      <div class="head"><div><h2 data-t="tabUpload"></h2><p class="lead" data-t="uploadLead"></p></div></div>
+      <div id="drop">
+        <span class="big" data-t="dropTitle"></span>
+        <span class="muted" data-t="dropHint"></span>
+        <div class="toolbar">
+          <label class="button"><span data-t="chooseFolder"></span><input id="folder" type="file" webkitdirectory multiple class="hidden"></label>
+          <label class="button ghost"><span data-t="chooseFiles"></span><input id="files" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.m4b,.jpg,.jpeg,.png" class="hidden"></label>
+        </div>
+        <div class="toolbar"><label class="toggle"><input id="approveUploads" type="checkbox" checked><span data-t="approveUploads"></span></label></div>
       </div>
-    </div>
+      <div id="queuePanel" class="panel hidden" style="margin-top:18px">
+        <div class="head" style="margin-bottom:10px"><strong id="summary"></strong></div>
+        <div class="bar"><i id="overall"></i></div>
+        <ul id="queue" class="queue"></ul>
+      </div>
+    </section>
 
-    <div id="tab-categories" class="tab hidden">
-      <div class="panel">
-        <h2 data-t="newCategory"></h2>
-        <form id="addCategory" class="inline">
-          <input id="categoryName" type="text" maxlength="30" data-tp="categoryName">
-          <select id="categoryParent"></select>
-          <button type="submit" data-t="add"></button>
-        </form>
+    <!-- Albums -->
+    <section id="tab-albums" class="tab hidden">
+      <div class="head">
+        <div><h2 data-t="tabAlbums"></h2><p id="albumCount" class="lead"></p></div>
+        <div class="toolbar">
+          <input id="albumSearch" type="search" data-tp="search">
+          <div class="segmented" id="albumFilter"></div>
+        </div>
       </div>
-      <div class="panel">
-        <h2 data-t="tabCategories"></h2>
-        <div id="categories"></div>
-      </div>
-    </div>
+      <div id="albums" class="cards"></div>
+    </section>
 
-    <div id="tab-covers" class="tab hidden">
-      <div class="panel">
-        <h2 data-t="coverLibrary"></h2>
-        <p class="muted" data-t="coverLibraryHint"></p>
+    <!-- Spotify -->
+    <section id="tab-spotify" class="tab hidden">
+      <div class="head">
+        <div><img class="spotify-logo" src="/spotify-logo.svg" alt="Spotify"><p class="lead" style="margin-top:10px" data-t="spotifyLead"></p></div>
+      </div>
+      <div id="spotifySetup" class="panel"></div>
+      <div id="spotifyListPanel" class="hidden">
+        <div class="head">
+          <div><h2 data-t="spotifyLibrary"></h2><p id="spotifyCount" class="lead"></p></div>
+          <div class="toolbar">
+            <input id="spotifySearch" type="search" data-tp="search">
+            <div class="segmented" id="spotifyFilter"></div>
+            <button id="spotifyReload" class="quiet small" type="button" data-t="reload"></button>
+          </div>
+        </div>
+        <div id="spotifyItems" class="cards"></div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section id="tab-categories" class="tab hidden">
+      <div class="head"><div><h2 data-t="tabCategories"></h2><p class="lead" data-t="categoriesLead"></p></div></div>
+      <form id="addCategory" class="panel toolbar">
+        <input id="categoryName" type="text" maxlength="30" data-tp="categoryName" style="flex:1; min-width:180px">
+        <select id="categoryParent"></select>
+        <button type="submit" data-t="add"></button>
+      </form>
+      <div id="categories" class="panel"></div>
+    </section>
+
+    <!-- Covers -->
+    <section id="tab-covers" class="tab hidden">
+      <div class="head">
+        <div><h2 data-t="coverLibrary"></h2><p class="lead" data-t="coverLibraryHint"></p></div>
         <label class="button"><span data-t="uploadImages"></span><input id="libraryFiles" type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden"></label>
-        <div id="images" class="grid" style="margin-top:16px"></div>
       </div>
-    </div>
+      <div id="images" class="grid" style="grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px"></div>
+    </section>
 
-    <div id="tab-backup" class="tab hidden">
+    <!-- Device -->
+    <section id="tab-device" class="tab hidden">
+      <div class="head"><div><h2 data-t="tabDevice"></h2><p id="version" class="lead"></p></div></div>
       <div class="panel">
-        <h2 data-t="backupTitle"></h2>
-        <p class="muted" data-t="backupHint"></p>
-        <a class="button" href="/api/backup" data-t="download"></a>
+        <h3 data-t="maxVolume"></h3>
+        <div class="meter"><span id="maxValue" class="lcd">100 %</span><input id="maxVolume" type="range" min="0" max="100" step="1"></div>
+        <p class="muted" data-t="maxVolumeHint"></p>
       </div>
       <div class="panel">
-        <h2 data-t="restoreTitle"></h2>
-        <p class="muted" data-t="restoreHint"></p>
-        <label class="button secondary"><span data-t="restore"></span><input id="restoreFile" type="file" accept=".json,application/json" class="hidden"></label>
+        <h3 data-t="backupTitle"></h3>
+        <p class="muted" data-t="backupHint"></p>
+        <div class="toolbar">
+          <a class="button" href="/api/backup" data-t="download"></a>
+          <label class="button ghost"><span data-t="restore"></span><input id="restoreFile" type="file" accept=".json,application/json" class="hidden"></label>
+        </div>
         <p id="restoreResult"></p>
       </div>
-    </div>
-  </section>
-  <p class="muted" data-t="footer"></p>
-</main>
+      <div class="panel flat">
+        <p class="muted" style="margin:0" data-t="deviceNote"></p>
+      </div>
+    </section>
+  </main>
+</div>
 
 <dialog id="coverDialog">
-  <h2 id="coverTitle"></h2>
-  <p>
-    <label class="button secondary"><span data-t="uploadNew"></span><input id="coverFile" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden"></label>
-    <button class="secondary" data-close data-t="close"></button>
-  </p>
-  <div id="coverChoices"></div>
+  <div class="dhead"><h2 id="coverTitle"></h2>
+    <div class="toolbar">
+      <label class="button ghost small"><span data-t="uploadNew"></span><input id="coverFile" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden"></label>
+      <button class="quiet small" type="button" data-close data-t="close"></button>
+    </div>
+  </div>
+  <div id="coverChoices" class="dbody"></div>
 </dialog>
 
-<dialog id="categoryDialog">
-  <h2 id="categoryTitle"></h2>
-  <div id="categoryTree" class="tree"></div>
-  <p><button id="saveCategories" data-t="save"></button><button class="secondary" data-close data-t="cancel"></button></p>
+<dialog id="categoryDialog" class="narrow">
+  <div class="dhead"><h2 id="categoryTitle"></h2></div>
+  <div class="dbody"><div id="categoryTree" class="tree"></div></div>
+  <div class="dfoot"><button class="quiet" type="button" data-close data-t="cancel"></button><button id="saveCategories" type="button" data-t="save"></button></div>
 </dialog>
 
-<div id="toast" class="hidden"></div>
+<dialog id="confirmDialog" class="narrow">
+  <div class="dhead"><h2 id="confirmTitle"></h2></div>
+  <div class="dbody"><p id="confirmText" style="margin:0"></p></div>
+  <div class="dfoot"><button id="confirmNo" class="quiet" type="button" data-t="cancel"></button><button id="confirmYes" type="button"></button></div>
+</dialog>
+
+<div id="toast" class="lcd hidden"></div>
 
 <script>
 (function () {
+  'use strict';
   var texts = {
-    en: { title: 'Set up rePod', enterCode: 'Enter the code shown on your rePod.', connect: 'Connect',
-      wrongCode: 'The code is not correct. Please check the display on the device.',
-      tabUpload: 'Upload', tabAlbums: 'Albums', tabCategories: 'Categories', tabCovers: 'Covers', tabBackup: 'Backup',
-      dropTitle: 'Drag MP3 files or folders here',
-      dropHint: 'Each folder becomes an album. An image named cover.jpg or folder.jpg becomes the album cover.',
-      chooseFiles: 'Choose files', chooseFolder: 'Choose folder', empty: 'No music yet.',
-      tracks: function (n) { return n + (n === 1 ? ' track' : ' tracks'); }, albumCount: function (n) { return n + (n === 1 ? ' album' : ' albums'); }, approved: 'approved', noCategory: 'no category',
-      categoriesButton: 'Categories', coverButton: 'Cover', spotifyNote: function (n) { return n + ' Spotify ' + (n === 1 ? 'item is' : 'items are') + ' sorted on the device (Options › Spotify) and included in the backup.'; },
-      newCategory: 'New category', categoryName: 'Name', topLevel: 'Top level', add: 'Add', noCategories: 'No categories yet.',
-      rename: 'Rename', move: 'Move', remove: 'Delete', save: 'Save', cancel: 'Cancel', close: 'Close',
-      confirmDelete: function (name) { return 'Delete “' + name + '”? Its sub-categories move up one level; the music stays.'; },
-      under: 'under', coverLibrary: 'Cover library', coverLibraryHint: 'All uploaded images. Pick them for any album or category.',
-      uploadImages: 'Upload images', uploadNew: 'Upload new image', noImages: 'No images yet.',
+    en: {
+      title: 'Options over Wi-Fi', end: 'End', welcome: 'Hello!', enterCode: 'Enter the code shown on your rePod.', connect: 'Connect',
+      wrongCode: 'That code is not right. Check the display on the device.',
+      endedTitle: 'Session ended', endedBody: 'To continue, open Options › Options over Wi-Fi on your rePod again.',
+      timerHint: 'Ends after 15 minutes without activity',
+      tabUpload: 'Upload', tabAlbums: 'Albums', tabCategories: 'Categories', tabCovers: 'Covers', tabDevice: 'Device',
+      uploadLead: 'Each folder becomes an album. cover.jpg or folder.jpg in a folder becomes its cover.',
+      dropTitle: 'Drop music folders here', dropHint: 'MP3, M4A, FLAC, OGG, OPUS, WAV', chooseFiles: 'Choose files', chooseFolder: 'Choose folder',
+      approveUploads: 'Approve new albums right away',
+      search: 'Search', all: 'All', approvedFilter: 'Approved', openFilter: 'Not approved',
+      albumCount: function (n, a) { return n + (n === 1 ? ' album' : ' albums') + ' · ' + a + ' approved'; },
+      tracks: function (n) { return n + (n === 1 ? ' track' : ' tracks'); }, approved: 'Approved', noCategory: '+ Category',
+      empty: 'No music yet. Upload some in “Upload”.', nothingFound: 'Nothing found.', editCover: 'Cover',
+      spotifyLead: 'Approve playlists and albums from your Spotify account and sort them into categories.',
+      spotifyLibrary: 'Your playlists & albums', reload: 'Reload',
+      spotifyCount: function (n, a) { return n + ' items · ' + a + ' approved'; },
+      notSetUp: 'Not set up yet', setUpHint: 'Enter the Client ID of your own Spotify developer app (see the guide in the README).',
+      clientId: 'Client ID', save: 'Save', changeId: 'Change Client ID', invalidId: 'A Client ID has 32 characters (0–9, a–f).',
+      connectOnDevice: 'Client ID saved. Now sign in once on the rePod: Options › Spotify › Connect.',
+      connected: 'Connected', signedIn: 'Signed in', connecting: 'Connecting…',
+      playbackHint: 'Playback connects as soon as something plays on the rePod.',
+      dashboard: 'Values for your Spotify developer dashboard', redirectUri: 'Redirect URI', packageName: 'Android package', fingerprint: 'SHA-1 fingerprint',
+      copy: 'Copy', copied: 'Copied',
+      forget: 'Disconnect Spotify', forgetBody: 'Removes the Client ID, the sign-in, all approved Spotify items and their categories from this rePod.',
+      loadingSpotify: 'Loading your Spotify library…', spotifyFailed: 'Spotify did not answer. Check the Wi-Fi of the rePod and try again.',
+      spotifyEmpty: 'No saved playlists or albums in this Spotify account.', untitled: 'Not loaded yet',
+      openSpotify: 'Open in Spotify', playlist: 'Playlist', album: 'Album',
+      categoriesLead: 'Categories become large tiles in the library. Sub-categories open inside their parent.',
+      categoryName: 'New category', topLevel: 'Top level', add: 'Add', noCategories: 'No categories yet.',
+      rename: 'Rename', remove: 'Delete', cancel: 'Cancel', close: 'Close', under: 'in ',
+      items: function (n) { return n + (n === 1 ? ' item' : ' items'); },
+      deleteCategory: 'Delete category?', confirmDelete: function (name) { return '“' + name + '” will be deleted. Its sub-categories move up one level; the music stays.'; },
+      coverLibrary: 'Cover library', coverLibraryHint: 'All uploaded images. Use them for any album or category.',
+      uploadImages: 'Upload images', uploadNew: 'Upload image', noImages: 'No images yet.',
       used: function (n) { return n ? 'used ' + n + '×' : 'unused'; },
-      confirmImage: 'Delete this image? Albums using it go back to their own or a built-in cover.',
-      original: 'Own artwork', ownImages: 'Uploaded images', builtIn: 'Built-in covers', chooseCover: 'Cover for',
-      chooseCategories: 'Categories for',
-      backupTitle: 'Save backup', backupHint: 'Categories, approvals, assignments, covers and the cover library, plus the approved Spotify items. Music files are not included.',
-      download: 'Download backup', restoreTitle: 'Restore', restore: 'Choose backup file',
-      restoreHint: 'Replaces the categories and assignments on this rePod. Albums are found again by their folder or title, so upload the music first.',
-      confirmRestore: 'Replace categories and assignments on this rePod with the backup?',
-      restored: function (r) { return 'Restored: ' + r.categories + ' categories, ' + r.albums + ' albums, ' + r.spotify + ' Spotify items, ' + r.images + ' images.' + (r.missing.length ? ' Not found: ' + r.missing.join(', ') : ''); },
-      badBackup: 'This is not a rePod backup.', saved: 'Saved', failed: 'That did not work',
-      footer: 'This page works while “Music over Wi-Fi” is open on the rePod.',
-      waiting: 'waiting', done: 'done', duplicate: 'already there', expired: 'code expired', tooLarge: 'too large',
-      badType: 'file type not supported', badAudio: 'not a valid audio file', full: 'storage full', error: 'error',
-      interrupted: 'connection lost', summary: function (d, t) { return d + ' of ' + t + ' files transferred'; } },
-    de: { title: 'rePod einrichten', enterCode: 'Gib den Code ein, der auf deinem rePod angezeigt wird.', connect: 'Verbinden',
-      wrongCode: 'Der Code stimmt nicht. Bitte prüfe die Anzeige auf dem Gerät.',
-      tabUpload: 'Hochladen', tabAlbums: 'Alben', tabCategories: 'Kategorien', tabCovers: 'Cover', tabBackup: 'Backup',
-      dropTitle: 'MP3-Dateien oder Ordner hierher ziehen',
-      dropHint: 'Jeder Ordner wird ein Album. Ein Bild namens cover.jpg oder folder.jpg wird zum Albumcover.',
-      chooseFiles: 'Dateien auswählen', chooseFolder: 'Ordner auswählen', empty: 'Noch keine Musik.',
-      tracks: function (n) { return n + ' Titel'; }, albumCount: function (n) { return n + (n === 1 ? ' Album' : ' Alben'); }, approved: 'freigegeben', noCategory: 'keine Kategorie',
-      categoriesButton: 'Kategorien', coverButton: 'Cover', spotifyNote: function (n) { return n + ' Spotify-Einträge werden am Gerät sortiert (Optionen › Spotify) und sind im Backup enthalten.'; },
-      newCategory: 'Neue Kategorie', categoryName: 'Name', topLevel: 'Oberste Ebene', add: 'Hinzufügen', noCategories: 'Noch keine Kategorien.',
-      rename: 'Umbenennen', move: 'Verschieben', remove: 'Löschen', save: 'Speichern', cancel: 'Abbrechen', close: 'Schließen',
-      confirmDelete: function (name) { return '„' + name + '“ löschen? Unterkategorien rücken eine Ebene hoch, die Musik bleibt.'; },
-      under: 'unter', coverLibrary: 'Cover-Bibliothek', coverLibraryHint: 'Alle hochgeladenen Bilder. Du kannst sie jedem Album und jeder Kategorie zuweisen.',
-      uploadImages: 'Bilder hochladen', uploadNew: 'Neues Bild hochladen', noImages: 'Noch keine Bilder.',
+      deleteImage: 'Delete image?', confirmImage: 'Albums and categories using it go back to their own or a built-in cover.',
+      original: 'Own artwork', ownImages: 'Uploaded images', builtIn: 'Built-in covers', chooseCover: 'Cover: ', chooseCategories: 'Categories: ',
+      maxVolume: 'Maximum volume', maxVolumeHint: 'The player’s 100 % is this ceiling.',
+      backupTitle: 'Backup', backupHint: 'Categories, approvals, covers and the cover library, the approved Spotify items and the device settings. Music files are not included.',
+      download: 'Download backup', restore: 'Restore backup…',
+      restoreTitle: 'Restore backup?', confirmRestore: 'This replaces categories, approvals and settings on this rePod. Upload the music first, so the albums can be found again.',
+      restored: function (r) { return 'Restored: ' + r.categories + ' categories, ' + r.albums + ' albums, ' + r.spotify + ' Spotify items, ' + r.images + ' images' + (r.settings ? ', settings' : '') + '.' + (r.missing.length ? ' Not found: ' + r.missing.join(', ') : ''); },
+      badBackup: 'This is not a rePod backup.',
+      deviceNote: 'Leaving the kiosk, removing it and updates are only possible on the rePod itself.',
+      version: function (v) { return 'rePod ' + v; },
+      saved: 'Saved', failed: 'That did not work',
+      waiting: 'waiting', done: 'done', duplicate: 'already there', expired: 'session ended', tooLarge: 'too large',
+      badType: 'not supported', badAudio: 'not a valid audio file', full: 'storage full', error: 'error', interrupted: 'connection lost',
+      summary: function (d, t) { return d + ' of ' + t + ' files'; }
+    },
+    de: {
+      title: 'Optionen per WLAN', end: 'Beenden', welcome: 'Hallo!', enterCode: 'Gib den Code ein, der auf deinem rePod angezeigt wird.', connect: 'Verbinden',
+      wrongCode: 'Der Code stimmt nicht. Prüfe die Anzeige auf dem Gerät.',
+      endedTitle: 'Sitzung beendet', endedBody: 'Zum Weitermachen auf dem rePod wieder Optionen › Optionen per WLAN öffnen.',
+      timerHint: 'Endet nach 15 Minuten ohne Aktivität',
+      tabUpload: 'Hochladen', tabAlbums: 'Alben', tabCategories: 'Kategorien', tabCovers: 'Cover', tabDevice: 'Gerät',
+      uploadLead: 'Jeder Ordner wird ein Album. cover.jpg oder folder.jpg im Ordner wird zum Cover.',
+      dropTitle: 'Musikordner hierher ziehen', dropHint: 'MP3, M4A, FLAC, OGG, OPUS, WAV', chooseFiles: 'Dateien wählen', chooseFolder: 'Ordner wählen',
+      approveUploads: 'Neue Alben sofort freigeben',
+      search: 'Suchen', all: 'Alle', approvedFilter: 'Freigegeben', openFilter: 'Nicht freigegeben',
+      albumCount: function (n, a) { return n + (n === 1 ? ' Album' : ' Alben') + ' · ' + a + ' freigegeben'; },
+      tracks: function (n) { return n + ' Titel'; }, approved: 'Freigegeben', noCategory: '+ Kategorie',
+      empty: 'Noch keine Musik. Unter „Hochladen“ hinzufügen.', nothingFound: 'Nichts gefunden.', editCover: 'Cover',
+      spotifyLead: 'Gib Playlists und Alben aus deinem Spotify-Konto frei und sortiere sie in Kategorien.',
+      spotifyLibrary: 'Deine Playlists & Alben', reload: 'Neu laden',
+      spotifyCount: function (n, a) { return n + ' Einträge · ' + a + ' freigegeben'; },
+      notSetUp: 'Noch nicht eingerichtet', setUpHint: 'Trag die Client-ID deiner eigenen Spotify-Entwickler-App ein (siehe Anleitung in der README).',
+      clientId: 'Client-ID', save: 'Speichern', changeId: 'Client-ID ändern', invalidId: 'Eine Client-ID hat 32 Zeichen (0–9, a–f).',
+      connectOnDevice: 'Client-ID gespeichert. Jetzt einmal am rePod anmelden: Optionen › Spotify › Verbinden.',
+      connected: 'Verbunden', signedIn: 'Angemeldet', connecting: 'Verbinde…',
+      playbackHint: 'Die Wiedergabe verbindet sich, sobald am rePod etwas spielt.',
+      dashboard: 'Werte für dein Spotify-Entwickler-Dashboard', redirectUri: 'Redirect-URI', packageName: 'Android-Paket', fingerprint: 'SHA-1-Fingerabdruck',
+      copy: 'Kopieren', copied: 'Kopiert',
+      forget: 'Spotify trennen', forgetBody: 'Entfernt Client-ID, Anmeldung, alle freigegebenen Spotify-Einträge und ihre Kategorien von diesem rePod.',
+      loadingSpotify: 'Lade deine Spotify-Bibliothek…', spotifyFailed: 'Spotify antwortet nicht. Prüfe das WLAN des rePod und versuch es nochmal.',
+      spotifyEmpty: 'In diesem Spotify-Konto sind keine Playlists oder Alben gespeichert.', untitled: 'Noch nicht geladen',
+      openSpotify: 'In Spotify öffnen', playlist: 'Playlist', album: 'Album',
+      categoriesLead: 'Kategorien werden in der Bibliothek zu großen Kacheln. Unterkategorien öffnen sich in ihrer Oberkategorie.',
+      categoryName: 'Neue Kategorie', topLevel: 'Oberste Ebene', add: 'Hinzufügen', noCategories: 'Noch keine Kategorien.',
+      rename: 'Umbenennen', remove: 'Löschen', cancel: 'Abbrechen', close: 'Schließen', under: 'in ',
+      items: function (n) { return n + (n === 1 ? ' Eintrag' : ' Einträge'); },
+      deleteCategory: 'Kategorie löschen?', confirmDelete: function (name) { return '„' + name + '“ wird gelöscht. Unterkategorien rücken eine Ebene hoch, die Musik bleibt.'; },
+      coverLibrary: 'Cover-Bibliothek', coverLibraryHint: 'Alle hochgeladenen Bilder. Für jedes Album und jede Kategorie verwendbar.',
+      uploadImages: 'Bilder hochladen', uploadNew: 'Bild hochladen', noImages: 'Noch keine Bilder.',
       used: function (n) { return n ? n + '× benutzt' : 'unbenutzt'; },
-      confirmImage: 'Dieses Bild löschen? Alben damit bekommen wieder ihr eigenes oder ein eingebautes Cover.',
-      original: 'Eigenes Artwork', ownImages: 'Hochgeladene Bilder', builtIn: 'Eingebaute Cover', chooseCover: 'Cover für',
-      chooseCategories: 'Kategorien für',
-      backupTitle: 'Backup sichern', backupHint: 'Kategorien, Freigaben, Zuordnungen, Cover und die Cover-Bibliothek, dazu die freigegebenen Spotify-Einträge. Musikdateien sind nicht enthalten.',
-      download: 'Backup herunterladen', restoreTitle: 'Wiederherstellen', restore: 'Backup-Datei wählen',
-      restoreHint: 'Ersetzt Kategorien und Zuordnungen auf diesem rePod. Alben werden über Ordner oder Titel wiedergefunden, lade also zuerst die Musik hoch.',
-      confirmRestore: 'Kategorien und Zuordnungen auf diesem rePod durch das Backup ersetzen?',
-      restored: function (r) { return 'Wiederhergestellt: ' + r.categories + ' Kategorien, ' + r.albums + ' Alben, ' + r.spotify + ' Spotify-Einträge, ' + r.images + ' Bilder.' + (r.missing.length ? ' Nicht gefunden: ' + r.missing.join(', ') : ''); },
-      badBackup: 'Das ist kein rePod-Backup.', saved: 'Gespeichert', failed: 'Das hat nicht geklappt',
-      footer: 'Diese Seite funktioniert, solange auf dem rePod „Musik per WLAN“ geöffnet ist.',
-      waiting: 'wartet', done: 'fertig', duplicate: 'schon vorhanden', expired: 'Code abgelaufen', tooLarge: 'zu groß',
-      badType: 'Dateityp nicht unterstützt', badAudio: 'keine gültige Audiodatei', full: 'Speicher voll', error: 'Fehler',
-      interrupted: 'Verbindung unterbrochen', summary: function (d, t) { return d + ' von ' + t + ' Dateien übertragen'; } }
+      deleteImage: 'Bild löschen?', confirmImage: 'Alben und Kategorien damit bekommen wieder ihr eigenes oder ein eingebautes Cover.',
+      original: 'Eigenes Artwork', ownImages: 'Hochgeladene Bilder', builtIn: 'Eingebaute Cover', chooseCover: 'Cover: ', chooseCategories: 'Kategorien: ',
+      maxVolume: 'Maximallautstärke', maxVolumeHint: '100 % im Player entsprechen dieser Grenze.',
+      backupTitle: 'Backup', backupHint: 'Kategorien, Freigaben, Cover und Cover-Bibliothek, die freigegebenen Spotify-Einträge und die Geräteeinstellungen. Musikdateien sind nicht enthalten.',
+      download: 'Backup herunterladen', restore: 'Backup einspielen…',
+      restoreTitle: 'Backup einspielen?', confirmRestore: 'Ersetzt Kategorien, Freigaben und Einstellungen auf diesem rePod. Lade zuerst die Musik hoch, damit die Alben wiedergefunden werden.',
+      restored: function (r) { return 'Eingespielt: ' + r.categories + ' Kategorien, ' + r.albums + ' Alben, ' + r.spotify + ' Spotify-Einträge, ' + r.images + ' Bilder' + (r.settings ? ', Einstellungen' : '') + '.' + (r.missing.length ? ' Nicht gefunden: ' + r.missing.join(', ') : ''); },
+      badBackup: 'Das ist kein rePod-Backup.',
+      deviceNote: 'Kiosk verlassen, Kiosk entfernen und Updates gehen nur direkt am rePod.',
+      version: function (v) { return 'rePod ' + v; },
+      saved: 'Gespeichert', failed: 'Das hat nicht geklappt',
+      waiting: 'wartet', done: 'fertig', duplicate: 'schon da', expired: 'Sitzung beendet', tooLarge: 'zu groß',
+      badType: 'nicht unterstützt', badAudio: 'keine gültige Audiodatei', full: 'Speicher voll', error: 'Fehler', interrupted: 'Verbindung unterbrochen',
+      summary: function (d, t) { return d + ' von ' + t + ' Dateien'; }
+    }
   };
   // German for German browsers, English for everything else.
   var lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en', t = texts[lang];
   document.documentElement.lang = lang;
-  document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t[el.getAttribute('data-t')]; });
-  document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t[el.getAttribute('data-tp')]; });
-  document.title = 'rePod – ' + t.title;
+  document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t[e.getAttribute('data-t')]; });
+  document.querySelectorAll('[data-tp]').forEach(function (e) { e.placeholder = t[e.getAttribute('data-tp')]; });
+  document.title = 'rePod · ' + t.title;
+
   var $ = function (id) { return document.getElementById(id); };
-  var data = { albums: [], categories: [], images: [] };
+  var data = { albums: [], categories: [], images: [], builtInCovers: 0 };
+  var spotify = null, spotifyLoading = false;
+  var IDLE = 15 * 60 * 1000;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function button(label, cls, onclick) { var b = el('button', cls, label); b.type = 'button'; b.onclick = onclick; return b; }
-  function toast(text) { var e = $('toast'); e.textContent = text; e.classList.remove('hidden'); clearTimeout(toast.timer); toast.timer = setTimeout(function () { e.classList.add('hidden'); }, 2200); }
-
-  // ---- Session ----
-  function show(loggedIn) { $('login').classList.toggle('hidden', loggedIn); $('app').classList.toggle('hidden', !loggedIn); if (loggedIn) refresh(); }
-  function login(code) {
-    fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'code=' + encodeURIComponent(code) })
-      .then(function (r) { if (r.ok) show(true); else $('loginError').classList.remove('hidden'); });
+  function toast(text) {
+    var e = $('toast'); e.textContent = text; e.classList.remove('hidden');
+    clearTimeout(toast.timer); toast.timer = setTimeout(function () { e.classList.add('hidden'); }, 2000);
   }
-  $('loginForm').onsubmit = function (e) { e.preventDefault(); login($('code').value.trim()); };
+  function confirmBox(title, text, yes, danger) {
+    return new Promise(function (resolve) {
+      var d = $('confirmDialog');
+      $('confirmTitle').textContent = title; $('confirmText').textContent = text;
+      $('confirmYes').textContent = yes; $('confirmYes').className = danger ? 'danger' : '';
+      $('confirmYes').onclick = function () { d.close(); resolve(true); };
+      $('confirmNo').onclick = function () { d.close(); resolve(false); };
+      d.onclose = function () { resolve(false); };
+      d.showModal();
+    });
+  }
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
+
+  // ---- Screens and session ----
+  var screen = null;
+  function show(name) {
+    screen = name;
+    $('login').classList.toggle('hidden', name !== 'login');
+    $('ended').classList.toggle('hidden', name !== 'ended');
+    $('app').classList.toggle('hidden', name !== 'app');
+    $('timer').classList.toggle('hidden', name !== 'app');
+    $('end').classList.toggle('hidden', name !== 'app');
+    if (name === 'login') setTimeout(function () { digits[0].focus(); }, 0);
+  }
+
+  // Six separate digit boxes: typing moves on, Backspace goes back, pasting fills all.
+  var digits = [];
+  for (var i = 0; i < 6; i++) {
+    if (i === 3) $('digits').appendChild(el('span', 'gap'));
+    var box = el('input'); box.type = 'text'; box.inputMode = 'numeric'; box.maxLength = 1; box.autocomplete = i ? 'off' : 'one-time-code';
+    box.setAttribute('aria-label', 'Code ' + (i + 1));
+    (function (index, input) {
+      input.oninput = function () {
+        var value = input.value.replace(/\D/g, '');
+        if (value.length > 1) { fill(value); return; }
+        input.value = value;
+        if (value && index < 5) digits[index + 1].focus();
+        if (code().length === 6) login(code());
+      };
+      input.onkeydown = function (e) {
+        if (e.key === 'Backspace' && !input.value && index > 0) { digits[index - 1].focus(); digits[index - 1].value = ''; e.preventDefault(); }
+        if (e.key === 'ArrowLeft' && index > 0) digits[index - 1].focus();
+        if (e.key === 'ArrowRight' && index < 5) digits[index + 1].focus();
+      };
+      input.onpaste = function (e) { e.preventDefault(); fill((e.clipboardData || window.clipboardData).getData('text')); };
+      input.onfocus = function () { input.select(); };
+    })(i, box);
+    digits.push(box); $('digits').appendChild(box);
+  }
+  function code() { return digits.map(function (d) { return d.value; }).join(''); }
+  function fill(text) {
+    var value = String(text).replace(/\D/g, '').slice(0, 6);
+    digits.forEach(function (d, i) { d.value = value[i] || ''; });
+    digits[Math.min(value.length, 5)].focus();
+    if (value.length === 6) login(value);
+  }
+  function login(value) {
+    $('loginError').classList.add('hidden');
+    fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'code=' + encodeURIComponent(value) })
+      .then(function (r) {
+        if (r.ok) { start(); return; }
+        $('loginError').classList.remove('hidden');
+        var form = $('loginForm'); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+        digits.forEach(function (d) { d.value = ''; }); digits[0].focus();
+      }, ended);
+  }
+  $('loginForm').onsubmit = function (e) { e.preventDefault(); if (code().length === 6) login(code()); };
+
+  function ended() { show('ended'); clearInterval(tick); clearInterval(poll); }
   function api(method, path, body) {
     return fetch(path, { method: method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { if (r.status === 401) { show(false); throw new Error('code'); } return r; });
+      .then(function (r) {
+        if (r.status === 401) { show('login'); throw new Error('code'); }
+        if (path !== '/api/status') touch();
+        return r;
+      }, function (e) { ended(); throw e; });
   }
-  function change(path, body) {
-    return api('POST', path, body).then(function (r) { toast(r.ok ? t.saved : t.failed); return refresh(); });
+  function json(path) { return api('GET', path).then(function (r) { return r.json(); }); }
+  function change(path, body, silent) {
+    return api('POST', path, body).then(function (r) { if (!silent || !r.ok) toast(r.ok ? t.saved : t.failed); return r.ok; });
   }
+
+  // ---- Countdown: every request resets the device's 15 minutes; the status poll only reads them ----
+  var deadline = 0, tick = 0, poll = 0;
+  function touch() { deadline = Date.now() + IDLE; draw(); }
+  function draw() {
+    var left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
+    $('timer').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+    $('timer').title = t.timerHint;
+    $('timer').classList.toggle('low', left < 60 * 1000);
+    if (left <= 0 && screen === 'app') status();
+  }
+  function status() {
+    return api('GET', '/api/status').then(function (r) { return r.json(); })
+      .then(function (s) { deadline = Date.now() + s.remaining * 1000; if (s.remaining <= 0) ended(); else draw(); }).catch(function () {});
+  }
+  function start() {
+    show('app'); touch(); refresh(); tab(current);
+    clearInterval(tick); clearInterval(poll);
+    tick = setInterval(draw, 1000); poll = setInterval(status, 20000);
+  }
+  $('end').onclick = function () { api('POST', '/api/end').then(ended, ended); };
 
   // ---- Tabs ----
+  var current = 'upload';
   function tab(name) {
+    current = name;
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
     document.querySelectorAll('.tab').forEach(function (s) { s.classList.toggle('hidden', s.id !== 'tab-' + name); });
+    if (screen !== 'app') return;
+    if (name === 'spotify' && !spotify) loadSpotify(false);
+    if (name === 'device') loadDevice();
+    history.replaceState(null, '', '#' + name);
   }
   document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
-  tab('upload');
 
-  // ---- Data ----
+  function segmented(box, onchange) {
+    var state = 'all';
+    [['all', t.all], ['on', t.approvedFilter], ['off', t.openFilter]].forEach(function (o) {
+      var b = button(o[1], o[0] === 'all' ? 'on' : '', function () {
+        state = o[0]; box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); onchange();
+      });
+      box.appendChild(b);
+    });
+    return function () { return state; };
+  }
+  var albumFilter = segmented($('albumFilter'), function () { renderAlbums(); });
+  var spotifyFilter = segmented($('spotifyFilter'), function () { renderSpotify(); });
+  $('albumSearch').oninput = function () { renderAlbums(); };
+  $('spotifySearch').oninput = function () { renderSpotify(); };
+  function matches(item, query, state) {
+    if (state === 'on' && !item.approved) return false;
+    if (state === 'off' && item.approved) return false;
+    query = query.trim().toLowerCase();
+    return !query || ((item.title || '') + ' ' + (item.subtitle || '')).toLowerCase().indexOf(query) >= 0;
+  }
+
+  // ---- Library data ----
   function coverUrl(cover, item) {
     if (cover && cover.builtIn != null) return '/api/builtin?i=' + cover.builtIn;
     if (cover && cover.image) return '/api/image?name=' + encodeURIComponent(cover.image);
     if (cover && cover.original) return '/api/original?id=' + encodeURIComponent(item.id);
     return '/api/builtin?i=' + item.defaultCover;
   }
-  function thumb(cover, item) { var img = el('img', 'thumb'); img.alt = ''; img.loading = 'lazy'; img.src = coverUrl(cover, item); return img; }
+  function img(src, cls) { var i = el('img', cls); i.alt = ''; i.loading = 'lazy'; i.src = src; return i; }
   function category(id) { return data.categories.filter(function (c) { return c.id === id; })[0]; }
   function ancestors(id) { var out = [], c = category(id); while (c && c.parent && out.indexOf(c.parent) < 0) { out.push(c.parent); c = category(c.parent); } return out; }
-  function subtree(id) { var out = [id]; data.categories.forEach(function () { data.categories.forEach(function (c) { if (out.indexOf(c.parent) >= 0 && out.indexOf(c.id) < 0) out.push(c.id); }); }); return out; }
-  function deepest(ids) { return ids.filter(function (id) { return category(id) && !ids.some(function (other) { return other !== id && ancestors(other).indexOf(id) >= 0; }); }); }
+  function subtree(id) {
+    var out = [id], grew = true;
+    while (grew) { grew = false; data.categories.forEach(function (c) { if (out.indexOf(c.parent) >= 0 && out.indexOf(c.id) < 0) { out.push(c.id); grew = true; } }); }
+    return out;
+  }
+  function deepest(ids) { return ids.filter(function (id) { return category(id) && !ids.some(function (o) { return o !== id && ancestors(o).indexOf(id) >= 0; }); }); }
 
   function refresh() {
-    return api('GET', '/api/library').then(function (r) { return r.json(); }).then(function (d) {
-      data = d; $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-      renderAlbums(); renderCategories(); renderImages();
-    }).catch(function () {});
+    return json('/api/library').then(function (d) { data = d; renderAlbums(); renderCategories(); renderImages(); if (spotify) renderSpotify(); }).catch(function () {});
+  }
+
+  function chipsFor(ids, onclick) {
+    var b = el('button', 'chipbutton'); b.type = 'button'; b.onclick = onclick;
+    var shown = deepest(ids);
+    if (!shown.length) b.appendChild(el('span', 'chip none', t.noCategory));
+    shown.forEach(function (id) { b.appendChild(el('span', 'chip', category(id).label)); });
+    return b;
+  }
+  function approveToggle(checked, onchange) {
+    var label = el('label', 'toggle'), box = el('input');
+    box.type = 'checkbox'; box.checked = checked; box.onchange = function () { onchange(box.checked); };
+    label.appendChild(box); label.appendChild(el('span', null, t.approved));
+    return label;
   }
 
   // ---- Albums ----
   function renderAlbums() {
     var list = $('albums'); list.innerHTML = '';
-    if (!data.albums.length) list.appendChild(el('p', 'muted', t.empty));
-    data.albums.forEach(function (album) {
-      var row = el('div', 'row'), main = el('div', 'main');
-      row.appendChild(thumb(album.cover, album));
-      main.appendChild(el('div', 'title', album.title));
-      main.appendChild(el('div', 'muted', [album.subtitle, t.tracks(album.tracks)].filter(Boolean).join(' · ')));
-      var chips = el('div');
-      var shown = deepest(album.categories);
-      if (!shown.length) chips.appendChild(el('span', 'muted', t.noCategory));
-      shown.forEach(function (id) { chips.appendChild(el('span', 'chip', category(id).label)); });
-      main.appendChild(chips);
-      row.appendChild(main);
-      var actions = el('div', 'actions');
-      var toggle = el('label', 'switch'), box = el('input');
-      box.type = 'checkbox'; box.checked = album.approved;
-      box.onchange = function () { change('/api/album', { id: album.id, approved: box.checked }); };
-      toggle.appendChild(box); toggle.appendChild(document.createTextNode(t.approved));
-      actions.appendChild(toggle);
-      actions.appendChild(button(t.categoriesButton, 'secondary small', function () { pickCategories(album); }));
-      actions.appendChild(button(t.coverButton, 'secondary small', function () { pickCover(album, true); }));
-      row.appendChild(actions);
-      list.appendChild(row);
+    $('albumCount').textContent = t.albumCount(data.albums.length, data.albums.filter(function (a) { return a.approved; }).length);
+    var shown = data.albums.filter(function (a) { return matches(a, $('albumSearch').value, albumFilter()); });
+    if (!data.albums.length) list.appendChild(el('p', 'empty', t.empty));
+    else if (!shown.length) list.appendChild(el('p', 'empty', t.nothingFound));
+    shown.forEach(function (album) {
+      var card = el('article', 'card' + (album.approved ? '' : ' off')), art = el('div', 'art'), body = el('div', 'body');
+      art.appendChild(img(coverUrl(album.cover, album)));
+      art.appendChild(button(t.editCover, 'edit', function () { pickCover(album, true); }));
+      body.appendChild(el('div', 'title', album.title));
+      body.appendChild(el('div', 'sub', [album.subtitle, t.tracks(album.tracks)].filter(Boolean).join(' · ')));
+      body.appendChild(chipsFor(album.categories, function () { pickCategories(album.title, album.categories, function (ids) { return change('/api/album', { id: album.id, categories: ids }).then(refresh); }); }));
+      var foot = el('div', 'foot');
+      foot.appendChild(approveToggle(album.approved, function (on) {
+        change('/api/album', { id: album.id, approved: on }, true).then(function () { album.approved = on; card.classList.toggle('off', !on); refresh(); });
+      }));
+      body.appendChild(foot);
+      card.appendChild(art); card.appendChild(body);
+      list.appendChild(card);
     });
-    $('spotifyNote').classList.toggle('hidden', !data.spotifyItems);
-    $('spotifyNote').textContent = t.spotifyNote(data.spotifyItems);
   }
 
-  // Ticking a sub-category ticks its parents; clearing a category clears everything below it (as on the device).
-  var editing = null;
-  function pickCategories(album) {
-    editing = { album: album, ids: album.categories.slice() };
-    $('categoryTitle').textContent = t.chooseCategories + ' ' + album.title;
+  // ---- Category picker: a sub-category ticks its parents, clearing a category clears what is below it ----
+  var picking = null;
+  function pickCategories(title, ids, save) {
+    picking = { ids: ids.slice(), save: save };
+    $('categoryTitle').textContent = t.chooseCategories + title;
     drawTree();
     $('categoryDialog').showModal();
   }
@@ -327,74 +677,184 @@
     if (!data.categories.length) tree.appendChild(el('p', 'muted', t.noCategories));
     data.categories.forEach(function (c) {
       var label = el('label'), box = el('input');
-      label.style.paddingLeft = (c.depth * 24) + 'px';
-      box.type = 'checkbox'; box.checked = editing.ids.indexOf(c.id) >= 0;
+      label.style.paddingLeft = (8 + c.depth * 24) + 'px';
+      box.type = 'checkbox'; box.checked = picking.ids.indexOf(c.id) >= 0;
       box.onchange = function () {
-        if (box.checked) editing.ids = editing.ids.concat([c.id], ancestors(c.id));
-        else { var gone = subtree(c.id); editing.ids = editing.ids.filter(function (id) { return gone.indexOf(id) < 0; }); }
-        editing.ids = editing.ids.filter(function (id, i, all) { return all.indexOf(id) === i; });
+        if (box.checked) picking.ids = picking.ids.concat([c.id], ancestors(c.id));
+        else { var gone = subtree(c.id); picking.ids = picking.ids.filter(function (id) { return gone.indexOf(id) < 0; }); }
+        picking.ids = picking.ids.filter(function (id, i, all) { return all.indexOf(id) === i; });
         drawTree();
       };
       label.appendChild(box); label.appendChild(document.createTextNode(c.name));
       tree.appendChild(label);
     });
   }
-  $('saveCategories').onclick = function () {
-    $('categoryDialog').close();
-    change('/api/album', { id: editing.album.id, categories: editing.ids });
-  };
+  $('saveCategories').onclick = function () { $('categoryDialog').close(); picking.save(picking.ids); };
+
+  // ---- Spotify ----
+  function loadSpotify(reload) {
+    if (spotifyLoading) return;
+    spotifyLoading = true;
+    if (!spotify) { $('spotifySetup').innerHTML = ''; $('spotifySetup').appendChild(el('p', 'muted', t.loadingSpotify)); }
+    else if (reload) { $('spotifyItems').innerHTML = ''; $('spotifyItems').appendChild(el('p', 'empty', t.loadingSpotify)); }
+    json('/api/spotify' + (reload ? '?reload=1' : '')).then(function (s) { spotify = s; spotifyLoading = false; renderSpotify(); },
+      function () { spotifyLoading = false; });
+  }
+  $('spotifyReload').onclick = function () { loadSpotify(true); };
+
+  function copyText(text) {
+    // Clipboard API needs https; on the local http page a hidden textarea still works.
+    var area = el('textarea'); area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.appendChild(area); area.select();
+    try { document.execCommand('copy'); toast(t.copied); } catch (ignored) {}
+    area.remove();
+  }
+
+  function renderSpotifySetup() {
+    var box = $('spotifySetup'); box.innerHTML = '';
+    var s = spotify, row = el('div', 'head'), status = el('div', 'status'), dot = el('span', 'dot');
+    var text;
+    if (!s.clientId) text = t.notSetUp;
+    else if (!s.signedIn) text = t.connectOnDevice;
+    else if (s.connection === 'connected') text = t.connected;
+    else if (s.connection === 'connecting') text = t.connecting;
+    else text = t.signedIn;
+    dot.classList.toggle('on', s.signedIn);
+    status.appendChild(dot); status.appendChild(el('span', null, text));
+    row.appendChild(status);
+    var editing = !s.clientId || box.dataset.editing === '1';
+    if (s.clientId && !editing) row.appendChild(button(t.changeId, 'quiet small', function () { box.dataset.editing = '1'; renderSpotifySetup(); }));
+    box.appendChild(row);
+    if (s.signedIn && s.connection !== 'connected') box.appendChild(el('p', 'muted', t.playbackHint));
+    if (editing) {
+      if (!s.clientId) box.appendChild(el('p', 'muted', t.setUpHint));
+      var form = el('form', 'toolbar'), input = el('input'), error = el('p', 'error hidden', t.invalidId);
+      input.type = 'text'; input.value = s.clientId; input.placeholder = t.clientId; input.maxLength = 64; input.spellcheck = false;
+      input.style.flex = '1'; input.style.minWidth = '260px'; input.style.fontFamily = 'ui-monospace, monospace';
+      var submit = el('button', null, t.save); submit.type = 'submit';
+      form.appendChild(input); form.appendChild(submit);
+      if (s.clientId) form.appendChild(button(t.cancel, 'quiet', function () { delete box.dataset.editing; renderSpotifySetup(); }));
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        var value = input.value.trim().toLowerCase();
+        if (!/^[0-9a-f]{32}$/.test(value)) { error.classList.remove('hidden'); return; }
+        change('/api/spotify/client', { clientId: value }).then(function (ok) { if (ok) { delete box.dataset.editing; loadSpotify(true); } });
+      };
+      box.appendChild(form); box.appendChild(error);
+    }
+    var details = el('details'), summary = el('summary', null, t.dashboard), kv = el('div', 'kv');
+    [[t.redirectUri, s.redirectUri], [t.packageName, s.packageName], [t.fingerprint, s.fingerprint]].forEach(function (pair) {
+      kv.appendChild(el('span', null, pair[0])); kv.appendChild(el('code', null, pair[1]));
+      kv.appendChild(button(t.copy, 'quiet small', function () { copyText(pair[1]); }));
+    });
+    details.appendChild(summary); details.appendChild(kv);
+    if (!s.signedIn) details.open = true;
+    box.appendChild(details);
+    if (s.clientId || s.items.length) {
+      var forget = el('div', 'toolbar'); forget.style.marginTop = '16px';
+      forget.appendChild(button(t.forget, 'danger small', function () {
+        confirmBox(t.forget + '?', t.forgetBody, t.forget, true).then(function (yes) {
+          if (yes) change('/api/spotify/forget', {}).then(function () { spotify = null; loadSpotify(true); refresh(); });
+        });
+      }));
+      box.appendChild(forget);
+    }
+  }
+
+  function renderSpotify() {
+    if (!spotify) return;
+    renderSpotifySetup();
+    var s = spotify, panel = $('spotifyListPanel'), list = $('spotifyItems');
+    panel.classList.toggle('hidden', !s.signedIn && !s.items.length);
+    list.innerHTML = '';
+    $('spotifyCount').textContent = t.spotifyCount(s.items.length, s.items.filter(function (i) { return i.approved; }).length);
+    if (s.libraryFailed) list.appendChild(el('p', 'empty', t.spotifyFailed));
+    else if (!s.items.length) list.appendChild(el('p', 'empty', t.spotifyEmpty));
+    var shown = s.items.filter(function (i) { return matches(i, $('spotifySearch').value, spotifyFilter()); });
+    if (s.items.length && !shown.length) list.appendChild(el('p', 'empty', t.nothingFound));
+    shown.forEach(function (item) {
+      var card = el('article', 'card' + (item.approved ? '' : ' off')), art = el('div', 'art'), body = el('div', 'body');
+      // Spotify artwork is shown unaltered (small corner radius only), loaded by the browser from Spotify.
+      if (item.image) art.appendChild(img(item.image, 'spotify-art'));
+      body.appendChild(el('div', 'title', item.title || t.untitled));
+      body.appendChild(el('div', 'sub', [item.kind === 'album' ? t.album : t.playlist, item.subtitle].filter(Boolean).join(' · ')));
+      if (item.approved) body.appendChild(chipsFor(item.categories, function () {
+        pickCategories(item.title || t.untitled, item.categories, function (ids) {
+          return change('/api/spotify/item', { uri: item.uri, categories: ids }).then(function () { loadSpotify(false); });
+        });
+      }));
+      var foot = el('div', 'foot');
+      foot.appendChild(approveToggle(item.approved, function (on) {
+        change('/api/spotify/item', { uri: item.uri, approved: on }, true).then(function (ok) {
+          if (ok) { item.approved = on; if (!on) item.categories = []; renderSpotify(); }
+        });
+      }));
+      var link = el('a', 'linkout'); link.href = item.link; link.target = '_blank'; link.rel = 'noopener';
+      link.title = t.openSpotify; link.appendChild(img('/spotify-logo.svg')); link.lastChild.alt = t.openSpotify;
+      foot.appendChild(link);
+      body.appendChild(foot);
+      card.appendChild(art); card.appendChild(body);
+      list.appendChild(card);
+    });
+  }
 
   // ---- Categories ----
+  function option(value, label) { var o = el('option', null, label); o.value = value; return o; }
   function renderCategories() {
-    var parent = $('categoryParent'); parent.innerHTML = '';
+    var parent = $('categoryParent'), keep = parent.value; parent.innerHTML = '';
     parent.appendChild(option('', t.topLevel));
-    data.categories.forEach(function (c) { parent.appendChild(option(c.id, c.label)); });
+    data.categories.forEach(function (c) { parent.appendChild(option(c.id, t.under + c.label)); });
+    parent.value = keep;
     var list = $('categories'); list.innerHTML = '';
-    if (!data.categories.length) list.appendChild(el('p', 'muted', t.noCategories));
+    if (!data.categories.length) list.appendChild(el('p', 'empty', t.noCategories));
     data.categories.forEach(function (c) {
       var row = el('div', 'row'), main = el('div', 'main');
-      row.style.paddingLeft = (c.depth * 28) + 'px';
-      row.appendChild(thumb(c.cover, c));
-      var count = data.albums.filter(function (a) { return a.categories.indexOf(c.id) >= 0; }).length;
-      main.appendChild(el('div', 'title', c.name));
-      main.appendChild(el('div', 'muted', t.albumCount(count)));
+      if (c.depth) row.appendChild(el('span', 'indent', new Array(c.depth + 1).join('  ') + '└'));
+      row.appendChild(img(coverUrl(c.cover, c), 'thumb'));
+      var count = data.albums.filter(function (a) { return a.categories.indexOf(c.id) >= 0; }).length +
+        (spotify ? spotify.items.filter(function (i) { return i.approved && i.categories.indexOf(c.id) >= 0; }).length : 0);
+      main.appendChild(el('div', 'name', c.name));
+      main.appendChild(el('div', 'muted', t.items(count)));
       row.appendChild(main);
       var actions = el('div', 'actions');
-      actions.appendChild(button(t.rename, 'secondary small', function () { rename(c, main); }));
-      var move = el('select'); move.className = 'small'; move.title = t.move;
-      var blocked = subtree(c.id);
+      actions.appendChild(button(t.rename, 'quiet small', function () { rename(c, main); }));
+      var move = el('select'), blocked = subtree(c.id);
+      move.title = t.under;
       move.appendChild(option('', t.topLevel));
-      data.categories.forEach(function (other) { if (blocked.indexOf(other.id) < 0) move.appendChild(option(other.id, t.under + ' ' + other.label)); });
+      data.categories.forEach(function (o) { if (blocked.indexOf(o.id) < 0) move.appendChild(option(o.id, t.under + o.label)); });
       move.value = c.parent || '';
-      move.onchange = function () { change('/api/category', { action: 'move', id: c.id, parent: move.value }); };
+      move.onchange = function () { change('/api/category', { action: 'move', id: c.id, parent: move.value }).then(refresh); };
       actions.appendChild(move);
-      actions.appendChild(button(t.coverButton, 'secondary small', function () { pickCover(c, false); }));
-      actions.appendChild(button(t.remove, 'danger small', function () { if (confirm(t.confirmDelete(c.name))) change('/api/category', { action: 'delete', id: c.id }); }));
+      actions.appendChild(button(t.editCover, 'quiet small', function () { pickCover(c, false); }));
+      actions.appendChild(button(t.remove, 'danger small', function () {
+        confirmBox(t.deleteCategory, t.confirmDelete(c.name), t.remove, true).then(function (yes) {
+          if (yes) change('/api/category', { action: 'delete', id: c.id }).then(function () { refresh(); if (spotify) loadSpotify(false); });
+        });
+      }));
       row.appendChild(actions);
       list.appendChild(row);
     });
   }
-  function option(value, label) { var o = el('option', null, label); o.value = value; return o; }
   function rename(c, main) {
-    var form = el('form', 'inline'), input = el('input');
+    var form = el('form', 'toolbar'), input = el('input');
     input.type = 'text'; input.maxLength = 30; input.value = c.name;
-    form.appendChild(input); form.appendChild(button(t.cancel, 'secondary small', function () { renderCategories(); }));
-    var save = el('button', 'small', t.save); save.type = 'submit'; form.insertBefore(save, form.lastChild);
-    form.onsubmit = function (e) { e.preventDefault(); change('/api/category', { action: 'rename', id: c.id, name: input.value }); };
+    var save = el('button', 'small', t.save); save.type = 'submit';
+    form.appendChild(input); form.appendChild(save); form.appendChild(button(t.cancel, 'quiet small', renderCategories));
+    form.onsubmit = function (e) { e.preventDefault(); change('/api/category', { action: 'rename', id: c.id, name: input.value }).then(refresh); };
     main.innerHTML = ''; main.appendChild(form); input.focus(); input.select();
   }
   $('addCategory').onsubmit = function (e) {
     e.preventDefault();
     var name = $('categoryName').value.trim();
     if (!name) return;
-    change('/api/category', { action: 'add', name: name, parent: $('categoryParent').value }).then(function () { $('categoryName').value = ''; });
+    change('/api/category', { action: 'add', name: name, parent: $('categoryParent').value }).then(function () { $('categoryName').value = ''; refresh(); });
   };
 
   // ---- Covers ----
   var coverTarget = null;
   function pickCover(item, isAlbum) {
     coverTarget = { item: item, isAlbum: isAlbum };
-    $('coverTitle').textContent = t.chooseCover + ' ' + (item.title || item.name);
+    $('coverTitle').textContent = t.chooseCover + (item.title || item.name);
     drawCoverChoices();
     $('coverDialog').showModal();
   }
@@ -406,16 +866,14 @@
       box.appendChild(el('h3', null, title));
       var grid = el('div', 'grid');
       choices.forEach(function (choice) {
-        var tile = el('button', 'tile'), img = el('img');
-        tile.type = 'button'; img.alt = ''; img.loading = 'lazy'; img.src = coverUrl(choice, item);
+        var tile = el('button', 'tile'); tile.type = 'button';
+        tile.appendChild(img(coverUrl(choice, item)));
         var selected = (choice.builtIn != null && choice.builtIn === current.builtIn) || (choice.image && choice.image === current.image) || (choice.original && current.original);
         if (selected) tile.classList.add('selected');
-        tile.appendChild(img);
         tile.onclick = function () {
-          var path = coverTarget.isAlbum ? '/api/album' : '/api/category';
-          var body = coverTarget.isAlbum ? { id: item.id, cover: choice } : { action: 'cover', id: item.id, cover: choice };
           $('coverDialog').close();
-          change(path, body);
+          var path = coverTarget.isAlbum ? '/api/album' : '/api/category';
+          change(path, coverTarget.isAlbum ? { id: item.id, cover: choice } : { action: 'cover', id: item.id, cover: choice }).then(refresh);
         };
         grid.appendChild(tile);
       });
@@ -426,13 +884,11 @@
     var builtIn = []; for (var i = 0; i < data.builtInCovers; i++) builtIn.push({ builtIn: i });
     section(t.builtIn, builtIn);
   }
-  document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
-
   // With an id the image also becomes that album's or category's cover; without, it only joins the library.
   function uploadImage(file, id) {
     var path = id ? '/api/cover?id=' + encodeURIComponent(id) + '&' : '/api/image?';
     return fetch(path + 'name=' + encodeURIComponent(file.name), { method: 'PUT', body: file })
-      .then(function (r) { if (r.status === 401) show(false); return r.ok; }, function () { return false; });
+      .then(function (r) { if (r.status === 401) show('login'); else touch(); return r.ok; }, function () { return false; });
   }
   $('coverFile').onchange = function () {
     var file = $('coverFile').files[0], target = coverTarget; $('coverFile').value = '';
@@ -447,29 +903,50 @@
   };
   function renderImages() {
     var grid = $('images'); grid.innerHTML = '';
-    if (!data.images.length) grid.appendChild(el('p', 'muted', t.noImages));
+    if (!data.images.length) grid.appendChild(el('p', 'empty', t.noImages));
     data.images.forEach(function (name) {
       var uses = data.albums.concat(data.categories).filter(function (x) { return x.cover && x.cover.image === name; }).length;
-      var card = el('div', 'card'), img = el('img');
-      img.alt = ''; img.loading = 'lazy'; img.src = '/api/image?name=' + encodeURIComponent(name);
-      card.appendChild(img);
-      card.appendChild(el('p', 'muted', t.used(uses)));
-      card.appendChild(button(t.remove, 'danger small', function () {
-        if (!confirm(t.confirmImage)) return;
-        api('DELETE', '/api/image?name=' + encodeURIComponent(name)).then(function (r) { toast(r.ok ? t.saved : t.failed); refresh(); });
+      var card = el('div', 'imagecard'), foot = el('div');
+      card.appendChild(img('/api/image?name=' + encodeURIComponent(name)));
+      foot.appendChild(el('span', null, t.used(uses)));
+      foot.appendChild(button(t.remove, 'danger small', function () {
+        confirmBox(t.deleteImage, t.confirmImage, t.remove, true).then(function (yes) {
+          if (yes) api('DELETE', '/api/image?name=' + encodeURIComponent(name)).then(function (r) { toast(r.ok ? t.saved : t.failed); refresh(); });
+        });
       }));
+      card.appendChild(foot);
       grid.appendChild(card);
     });
   }
 
-  // ---- Backup ----
+  // ---- Device ----
+  var volumeTimer = 0;
+  function loadDevice() {
+    json('/api/device').then(function (d) {
+      $('maxVolume').value = d.maximumVolume; $('maxValue').textContent = d.maximumVolume + ' %';
+      $('version').textContent = t.version(d.version);
+    }).catch(function () {});
+  }
+  $('maxVolume').oninput = function () {
+    var value = +$('maxVolume').value;
+    $('maxValue').textContent = value + ' %';
+    clearTimeout(volumeTimer);
+    volumeTimer = setTimeout(function () { change('/api/device', { maximumVolume: value }); }, 350);
+  };
   $('restoreFile').onchange = function () {
     var file = $('restoreFile').files[0]; $('restoreFile').value = '';
-    if (!file || !confirm(t.confirmRestore)) return;
-    fetch('/api/restore', { method: 'PUT', body: file }).then(function (r) {
-      if (r.status === 401) { show(false); return; }
-      return r.json().then(function (result) { $('restoreResult').textContent = r.ok ? t.restored(result) : t.badBackup; refresh(); });
-    }).catch(function () { $('restoreResult').textContent = t.interrupted; });
+    if (!file) return;
+    confirmBox(t.restoreTitle, t.confirmRestore, t.restore.replace('…', ''), false).then(function (yes) {
+      if (!yes) return;
+      fetch('/api/restore', { method: 'PUT', body: file }).then(function (r) {
+        if (r.status === 401) { show('login'); return; }
+        touch();
+        return r.json().then(function (result) {
+          $('restoreResult').textContent = r.ok ? t.restored(result) : t.badBackup;
+          refresh(); loadDevice(); if (spotify) loadSpotify(false);
+        });
+      }).catch(function () { $('restoreResult').textContent = t.interrupted; });
+    });
   };
 
   // ---- Upload ----
@@ -493,23 +970,24 @@
     if (!item) { refresh(); return; }
     busy = true;
     var xhr = new XMLHttpRequest();
-    xhr.open('PUT', '/api/upload?name=' + encodeURIComponent(item.file.name) + '&folder=' + encodeURIComponent(item.folder));
-    xhr.upload.onprogress = function (e) { if (e.lengthComputable) item.status.textContent = Math.round(e.loaded * 100 / e.total) + ' %'; };
+    xhr.open('PUT', '/api/upload?name=' + encodeURIComponent(item.file.name) + '&folder=' + encodeURIComponent(item.folder) +
+      '&approve=' + ($('approveUploads').checked ? '1' : '0'));
+    xhr.upload.onprogress = function (e) { if (e.lengthComputable) item.status.textContent = Math.round(e.loaded * 100 / e.total) + ' %'; touch(); };
     xhr.onload = function () {
       var ok = xhr.status === 200, reply = {};
       try { reply = JSON.parse(xhr.responseText); } catch (ignored) {}
       item.row.className = ok ? 'ok' : 'err';
       item.status.textContent = ok ? (reply.duplicate ? t.duplicate : t.done) :
         ({ 401: t.expired, 413: t.tooLarge, 415: t.badType, 422: t.badAudio, 507: t.full }[xhr.status] || t.error);
-      if (xhr.status === 401) { queue = []; show(false); }
-      finish();
+      if (xhr.status === 401) { queue = []; show('login'); }
+      touch(); finish();
     };
     xhr.onerror = function () { item.row.className = 'err'; item.status.textContent = t.interrupted; finish(); };
     xhr.send(item.file);
   }
   function finish() { busy = false; done++; next(); }
   function update() {
-    $('overall').max = Math.max(total, 1); $('overall').value = done;
+    $('overall').style.width = (total ? Math.round(done * 100 / total) : 0) + '%';
     $('summary').textContent = t.summary(done, total);
   }
   function walk(entry, path) {
@@ -533,8 +1011,17 @@
     input.onchange = function () { Array.prototype.forEach.call(input.files, function (f) { add(f, f.webkitRelativePath); }); input.value = ''; next(); };
   });
 
-  var fromLink = /code=(\d{6})/.exec(location.hash);
-  if (fromLink) { history.replaceState(null, '', '/'); login(fromLink[1]); } else refresh();
+  // ---- Start: the QR code carries the code; otherwise an existing session continues ----
+  var hash = location.hash.replace('#', ''), fromLink = /code=(\d{6})/.exec(hash);
+  if (['upload', 'albums', 'spotify', 'categories', 'covers', 'device'].indexOf(hash) >= 0) current = hash;
+  tab(current);
+  // Scanning the QR code again while the page is open only changes the hash.
+  window.addEventListener('hashchange', function () {
+    var again = /code=(\d{6})/.exec(location.hash);
+    if (again) { history.replaceState(null, '', '/'); fill(again[1]); }
+  });
+  if (fromLink) { history.replaceState(null, '', '/'); fill(fromLink[1]); }
+  else fetch('/api/status').then(function (r) { if (r.ok) start(); else show('login'); }, ended);
 })();
 </script>
 </body>

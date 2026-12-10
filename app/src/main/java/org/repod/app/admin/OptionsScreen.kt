@@ -86,7 +86,7 @@ fun OptionsScreen(onDismiss: () -> Unit, onImport: () -> Unit, collections: List
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(if (page == Page.MAIN) 22.dp else 24.dp)) {
                 when (page) {
-                    Page.TRANSFER -> TransferScreen(onClose = { page = Page.MAIN }, onActiveChanged = onTransferActive)
+                    Page.TRANSFER -> TransferScreen(onClose = { page = Page.MAIN })
                     Page.UPDATE -> UpdateScreen(onBusyChanged = onTransferActive)
                     Page.COVER -> collections.find { it.id == coverFor }?.let { collection ->
                         CoverPickerScreen(collection) { onCoverChange(collection.id, it) }

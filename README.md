@@ -14,7 +14,9 @@ No social media. No notifications. No distractions. Just your audio.
 
 *Reuse. Rediscover. Retro. Listen.*
 
-> **Test version 0.19.0-preview.** Setting it up erases the device.
+[![PayPal: Donate](https://img.shields.io/badge/PayPal-Donate-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+
+> **Test version 0.20.0-preview.** Setting it up erases the device.
 > Please only try it on a device whose data you no longer need.
 
 ## How it works
@@ -51,7 +53,7 @@ The QR code contains no Wi-Fi credentials and no personal data, only the downloa
 ## Using rePod
 
 - **Options:** Press and hold the rePod logo at the top, then confirm with the screen lock. There you can:
-  - *Transfer music over Wi-Fi:* on a computer in the same Wi-Fi, open **http://repod.local:8080** (if that does not work, the numeric address shown below it), enter the code and drop in MP3 files or whole folders. Each folder becomes an album. The same page also lets you approve albums, sort them into categories, manage categories, pick covers from your own image library or the 50 built-in ones, and save or restore a backup of all of this.
+  - *Options over Wi-Fi:* on a computer in the same Wi-Fi, open **http://repod.local:8080** (if that does not work, the numeric address shown below it) and enter the code. There you can upload MP3 files or whole folders (each folder becomes an album), approve albums and sort them into categories, manage categories and covers, set up Spotify, set the maximum volume and save or restore a backup of all of this. It keeps running while you use rePod, also with the screen off, and ends after 15 minutes without activity in the browser. A Wi-Fi symbol at the top shows that it is on; tap it to end it early.
   - *Manage library:* approve albums and sort them into categories. Tap a cover to pick one of 50 built-in covers (or your uploaded image).
   - *Categories:* create your own categories, also nested, such as Audiobooks › Detectives. In the library they appear as tiles before the albums; everything without a category is listed below them.
   - *Spotify:* see below.
@@ -134,6 +136,12 @@ Spotify is a trademark of Spotify AB. rePod is not affiliated with or endorsed b
 - Signing certificate (SHA-256): `aeb0b9a93c922c39fa4334f169fd8ef30ee0b4ba1f395ba79b402bdd64efcf2b`
 - The APK's SHA-256 checksum is listed with each version under *Releases*.
 
+## Support rePod
+
+rePod is free, with no ads, no tracking and no paid features. If you like it, a small donation helps me keep working on it. Thank you!
+
+[![PayPal: Donate](https://img.shields.io/badge/PayPal-Donate-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+
 <a id="source-code-and-licence"></a>
 
 ## Source code and licence
@@ -164,7 +172,9 @@ Kein Social Media. Keine Benachrichtigungen. Keine Ablenkung. Nur deine Musik.
 
 *Wiederverwenden. Wiederentdecken. Retro. Zuhören.*
 
-> **Testversion 0.19.0-preview.** Bei der Einrichtung wird das Gerät gelöscht.
+[![PayPal: Spenden](https://img.shields.io/badge/PayPal-Spenden-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+
+> **Testversion 0.20.0-preview.** Bei der Einrichtung wird das Gerät gelöscht.
 > Bitte nur auf einem Gerät ausprobieren, dessen Daten du nicht mehr brauchst.
 
 ## So funktioniert es
@@ -201,7 +211,7 @@ Der QR-Code enthält keine WLAN-Zugangsdaten und keine persönlichen Daten, nur 
 ## Bedienung
 
 - **Optionen:** Oben lange auf das rePod-Logo drücken und mit der Gerätesperre bestätigen. Dort kannst du:
-  - *Musik per WLAN übertragen:* An einem Computer im selben WLAN **http://repod.local:8080** öffnen (falls das nicht klappt, die darunter angezeigte Zahlenadresse), den Code eingeben und MP3-Dateien oder ganze Ordner hineinziehen. Jeder Ordner wird ein Album. Auf derselben Seite kannst du auch Alben freigeben und Kategorien zuordnen, Kategorien verwalten, Cover aus deiner Bildbibliothek oder den 50 eingebauten wählen und das alles als Backup sichern oder wiederherstellen.
+  - *Optionen per WLAN:* An einem Computer im selben WLAN **http://repod.local:8080** öffnen (falls das nicht klappt, die darunter angezeigte Zahlenadresse) und den Code eingeben. Dort kannst du MP3-Dateien oder ganze Ordner hochladen (jeder Ordner wird ein Album), Alben freigeben und in Kategorien sortieren, Kategorien und Cover verwalten, Spotify einrichten, die Maximallautstärke einstellen und das alles als Backup sichern oder wiederherstellen. Es läuft weiter, während du rePod benutzt, auch bei ausgeschaltetem Bildschirm, und endet nach 15 Minuten ohne Aktivität im Browser. Ein WLAN-Symbol oben zeigt, dass es an ist; ein Tipp darauf beendet es vorzeitig.
   - *Bibliothek verwalten:* Alben freigeben und Kategorien zuordnen. Auf ein Cover tippen, um eines von 50 mitgelieferten Covern (oder dein hochgeladenes Bild) zu wählen.
   - *Kategorien:* Eigene Kategorien anlegen, auch verschachtelt, etwa Hörbücher › Detektive. In der Bibliothek erscheinen sie als Kacheln vor den Alben; alles ohne Kategorie steht darunter.
   - *Spotify:* siehe unten.
@@ -283,6 +293,12 @@ Spotify ist eine Marke der Spotify AB. rePod steht in keiner Verbindung zu Spoti
 
 - Signaturzertifikat (SHA-256): `aeb0b9a93c922c39fa4334f169fd8ef30ee0b4ba1f395ba79b402bdd64efcf2b`
 - Die SHA-256-Prüfsumme der APK steht bei der jeweiligen Version unter *Releases*.
+
+## rePod unterstützen
+
+rePod ist kostenlos, ohne Werbung, ohne Tracking und ohne Bezahlfunktionen. Wenn es dir gefällt, hilft mir eine kleine Spende, weiter daran zu arbeiten. Danke!
+
+[![PayPal: Spenden](https://img.shields.io/badge/PayPal-Spenden-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 ## Quellcode und Lizenz
 

@@ -5,19 +5,20 @@ import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import org.repod.app.library.LibraryStore.CoverChoice
+import org.repod.app.settings.VolumeControl
 import org.repod.app.spotify.SpotifySettings
 
 /**
- * A backup file of the library's organisation, made and restored on the transfer page: categories, which albums
- * are approved and where they belong, their covers, the cover library's images, and the approved Spotify
- * items with their categories. Music files are not part of it (they are uploaded again), nor are the Spotify
+ * A backup file of rePod's setup, made and restored in Options over Wi-Fi: categories, which albums
+ * are approved and where they belong, their covers, the cover library's images, the approved Spotify
+ * items with their categories, and the device settings (maximum volume). Music files are not part of it (they are uploaded again), nor are the Spotify
  * refresh token, Spotify titles or artwork. Albums are found again by id, then by upload folder, then by title.
  */
 object LibraryBackup {
     private const val FORMAT = "repod-backup"
     private const val VERSION = 1
 
-    data class Result(val categories: Int, val albums: Int, val missing: List<String>, val spotify: Int, val images: Int)
+    data class Result(val categories: Int, val albums: Int, val missing: List<String>, val spotify: Int, val images: Int, val settings: Boolean = false)
 
     fun export(context: Context): ByteArray {
         val library = LibraryStore(context)
@@ -46,6 +47,7 @@ object LibraryBackup {
                 val assigned = spotify.categories()
                 put("items", JSONArray().apply { spotify.approved.forEach { uri -> put(JSONObject().put("uri", uri).put("categories", JSONArray(assigned[uri].orEmpty().toList()))) } })
             })
+            .put("device", JSONObject().put("maximumVolume", VolumeControl.storedMaximum(context)))
             .put("images", JSONObject().apply {
                 library.coverImages().forEach { put(it.name, Base64.encodeToString(it.readBytes(), Base64.NO_WRAP)) }
             })
@@ -102,7 +104,10 @@ object LibraryBackup {
                 items.associate { it.getString("uri") to strings(it.optJSONArray("categories")).filterTo(HashSet()) { id -> id in known } })
             spotifyItems = items.size
         } ?: spotify.restore(spotify.approved, spotify.categories().mapValues { (_, ids) -> ids.filterTo(HashSet()) { it in known } })
-        return Result(categories.size, albums.size, missing, spotifyItems, images)
+        // Backups from before 0.20 have no device section; the current settings then stay.
+        val maximum = json.optJSONObject("device")?.optInt("maximumVolume", -1)?.takeIf { it in 0..100 }
+        maximum?.let { VolumeControl.setMaximumFromAnyThread(context, it) }
+        return Result(categories.size, albums.size, missing, spotifyItems, images, maximum != null)
     }
 
     private fun cover(choice: CoverChoice) = when (choice) {

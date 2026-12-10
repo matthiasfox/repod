@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     private var protection by mutableStateOf(DeviceStatus(false, false))
     private val handler = Handler(Looper.getMainLooper())
     private val expireAdmin = Runnable { adminAuthorized = false }
-    /** A running WLAN transfer or update keeps the options open even without touches. */
+    /** A running update keeps the options open even without touches. */
     private var adminBusy = false
     /** Switching the screen off ends the options: whoever wakes the device next sees the player, not the settings. */
     private val screenOff = object : BroadcastReceiver() {
@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
 
     private fun endAdministration() { adminAuthorized = false; adminBusy = false; handler.removeCallbacks(expireAdmin) }
 
-    /** A running WLAN transfer keeps the authenticated session open; the screen has its own idle limit. */
+    /** A running update keeps the authenticated session open. */
     private fun transferActive(active: Boolean) {
         adminBusy = active
         handler.removeCallbacks(expireAdmin)

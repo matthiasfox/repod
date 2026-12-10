@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-enum class RePodIcon { PLAY, PAUSE, BACK, NEXT, PREVIOUS, INFO, REWIND, FORWARD, SOUND, LOCK }
+enum class RePodIcon { PLAY, PAUSE, BACK, NEXT, PREVIOUS, INFO, REWIND, FORWARD, SOUND, LOCK, WIFI }
 
 /** Small native vector icons, without a large external icon dependency. */
 @Composable
@@ -56,6 +56,12 @@ fun RePodGlyph(icon: RePodIcon, tint: Color, modifier: Modifier = Modifier) {
                 val reverse = icon == RePodIcon.REWIND
                 triangle(3f, 6f, 11f, 18f, reverse)
                 triangle(12f, 6f, 20f, 18f, reverse)
+            }
+            RePodIcon.WIFI -> {
+                // Three arcs over a dot, opening upwards.
+                for ((radius, width) in listOf(9f to 1.8f, 6f to 1.8f, 3f to 1.8f)) drawArc(tint, 225f, 90f, false,
+                    Offset((12 - radius) * u, (19 - radius) * u), Size(2 * radius * u, 2 * radius * u), style = Stroke(width * u, cap = StrokeCap.Round))
+                drawCircle(tint, 1.4f * u, Offset(12 * u, 19 * u))
             }
             RePodIcon.SOUND -> {
                 line(6f, 9f, 6f, 15f)

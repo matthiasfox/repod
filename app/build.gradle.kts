@@ -20,8 +20,8 @@ android {
         applicationId = "org.repod.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.19.0-preview"
+        versionCode = 20
+        versionName = "0.20.0-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -1,7 +1,6 @@
 package org.repod.app.transfer
 
 import android.graphics.Bitmap
-import android.os.SystemClock
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,31 +27,21 @@ import kotlinx.coroutines.delay
 import org.repod.app.R
 import org.repod.app.ui.theme.Accent
 import org.repod.app.ui.theme.Muted
+import org.repod.app.ui.theme.PixelLabel
 
 /**
- * Exists only inside an authenticated administration session. The server runs exactly as long as
- * this screen is composed; leaving it, the screen turning off or 15 idle minutes stop it.
+ * Opened from the authenticated options: starts [RemoteSetup] (if it is not already running) and shows how to
+ * reach it. Leaving this screen does not end the session; it keeps running in the background until 15 minutes
+ * pass without browser activity, or "End" here, in the header or in the browser.
  */
 @Composable
-fun TransferScreen(onClose: () -> Unit, onActiveChanged: (Boolean) -> Unit) {
+fun TransferScreen(onClose: () -> Unit) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val server = remember { TransferServer(context.applicationContext) }
+    val server = remember { RemoteSetup.server(context) }
     val state by server.state.collectAsStateWithLifecycle()
     var attempt by remember { mutableIntStateOf(0) }
-    var approve by remember { mutableStateOf(true) }
-    DisposableEffect(attempt) {
-        server.approveUploads = approve
-        onActiveChanged(server.start())
-        view.keepScreenOn = true
-        onDispose { server.stop(); view.keepScreenOn = false; onActiveChanged(false) }
-    }
-    LaunchedEffect(state.running) {
-        while (state.running) {
-            delay(5_000)
-            if (SystemClock.elapsedRealtime() - server.lastActivity > 15 * 60_000L) onClose()
-        }
-    }
+    LaunchedEffect(attempt) { if (!state.running) RemoteSetup.start(context) }
+    val remaining = rememberRemaining(state.running)
     Column(Modifier.fillMaxWidth().testTag("transfer-screen"), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         val url = state.url
         if (!state.running || url == null) {
@@ -79,13 +67,23 @@ fun TransferScreen(onClose: () -> Unit, onActiveChanged: (Boolean) -> Unit) {
             state.lastTitle?.let { Text(stringResource(R.string.transfer_last, it), color = Muted) }
         }
         if (state.failed > 0) Text(pluralStringResource(R.plurals.transfer_failed, state.failed, state.failed), color = Muted)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.transfer_approve), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Switch(checked = approve, onCheckedChange = { approve = it; server.approveUploads = it }, modifier = Modifier.testTag("transfer-approve"))
-        }
-        if (!approve) Text(stringResource(R.string.transfer_approve_hint), color = Muted, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.transfer_remaining, remaining), color = Accent, style = PixelLabel, modifier = Modifier.testTag("transfer-remaining"))
         Text(stringResource(R.string.transfer_hint), color = Muted, style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(onClick = { RemoteSetup.stop(); onClose() }, modifier = Modifier.fillMaxWidth().testTag("transfer-end")) {
+            Text(stringResource(R.string.transfer_end))
+        }
     }
+}
+
+/** "14:32" until the idle limit ends the session, updated every second while it runs. */
+@Composable
+fun rememberRemaining(running: Boolean): String {
+    var remaining by remember { mutableLongStateOf(RemoteSetup.remainingMs()) }
+    LaunchedEffect(running) {
+        while (running) { remaining = RemoteSetup.remainingMs(); delay(1_000) }
+    }
+    val seconds = (remaining + 999) / 1000
+    return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
 private fun qrBitmap(text: String, size: Int = 360): Bitmap {

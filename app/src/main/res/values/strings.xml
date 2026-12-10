@@ -32,8 +32,8 @@
     <string name="device_credential_required">Set a screen lock in Android first.</string>
     <string name="device_auth_error">Android could not confirm the unlock. rePod stays open.</string>
     <string name="protection_error">Kiosk mode could not be fully activated.</string>
-    <string name="transfer_entry">Transfer music over Wi-Fi</string>
-    <string name="transfer_title">Music over Wi-Fi</string>
+    <string name="transfer_entry">Options over Wi-Fi</string>
+    <string name="transfer_title">Options over Wi-Fi</string>
     <string name="transfer_step_browser">On a computer in the same Wi-Fi, open:</string>
     <string name="transfer_code_label">Code</string>
     <string name="transfer_qr">Or scan with a phone in the same Wi-Fi:</string>
@@ -46,11 +46,14 @@
         <item quantity="one">%1$d file could not be added.</item>
         <item quantity="other">%1$d files could not be added.</item>
     </plurals>
-    <string name="transfer_approve">Approve new music right away</string>
-    <string name="transfer_approve_hint">When off, new albums need approval first.</string>
+    <string name="transfer_remaining">Ends in %1$s without activity</string>
+    <string name="transfer_end">End</string>
+    <string name="transfer_active">Options over Wi-Fi is on</string>
+    <string name="transfer_running_body">Ends in %1$s without activity in the browser.</string>
+    <string name="transfer_keep">Keep running</string>
     <string name="transfer_no_wifi">No Wi-Fi. Connect via Leave → Settings → Wi-Fi.</string>
     <string name="transfer_retry">Try again</string>
-    <string name="transfer_hint">Active only while this screen is open; ends after 15 idle minutes.</string>
+    <string name="transfer_hint">Keeps running in the background, also with the screen off. Ends after 15 minutes without activity in the browser.</string>
     <string name="transfer_fallback">If the address does not work: %1$s</string>
     <string name="import_audio">Import audio files</string>
     <string name="import_error">Some files could not be imported.</string>
@@ -165,7 +168,7 @@
     <string name="options_group_music">Music</string>
     <string name="options_group_device">Device</string>
     <string name="options_group_kiosk">Kiosk</string>
-    <string name="options_transfer_summary">Upload, sort, covers and backup from a computer</string>
+    <string name="options_transfer_summary">Music, library, Spotify and settings from a computer</string>
     <string name="options_library_summary">%1$d albums · %2$d approved</string>
     <string name="options_library_empty">No music yet</string>
     <string name="options_categories_summary">%d categories</string>

@@ -47,6 +47,18 @@ class SpotifySettings(context: Context) {
         check(preferences.edit().putString(CATEGORIES, encode(all)).commit())
     }
 
+    /** Replaces the categories of one approved item (the caller adds parent categories). */
+    fun setCategories(uri: String, categoryIds: Set<String>): Boolean {
+        if (uri !in approved) return false
+        val all = assignments()
+        if (categoryIds.isEmpty()) all.remove(uri) else all[uri] = categoryIds
+        return preferences.edit().putString(CATEGORIES, encode(all)).commit()
+    }
+
+    /** Lets the library grid follow changes made elsewhere (e.g. in Options over Wi-Fi). */
+    fun addListener(listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener) = preferences.registerOnSharedPreferenceChangeListener(listener)
+    fun removeListener(listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener) = preferences.unregisterOnSharedPreferenceChangeListener(listener)
+
     /** Restores approvals and categories from a backup in one write, replacing the current ones. */
     fun restore(approved: List<String>, categories: Map<String, Set<String>>) {
         val valid = approved.filter(VALID_URI::matches).distinct()

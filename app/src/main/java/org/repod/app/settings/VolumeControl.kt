@@ -28,6 +28,14 @@ class VolumeControl private constructor(private val context: Context) {
         fun get(context: Context): VolumeControl = instance ?: synchronized(this) {
             instance ?: VolumeControl(context.applicationContext).also { instance = it }
         }
+        private fun preferences(context: Context) = context.applicationContext.getSharedPreferences("repod_volume", Context.MODE_PRIVATE)
+        /** The administrator's ceiling as stored; readable from any thread (Wi-Fi options, backup). */
+        fun storedMaximum(context: Context) = preferences(context).getInt("maximum", 100).coerceIn(0, 100)
+        /** Sets the ceiling from any thread: stored at once, the live state follows on the main thread. */
+        fun setMaximumFromAnyThread(context: Context, percent: Int) {
+            check(preferences(context).edit().putInt("maximum", percent.coerceIn(0, 100)).commit())
+            Handler(Looper.getMainLooper()).post { get(context).setMaximumPercent(percent) }
+        }
     }
     data class State(val level: Int = 0, val limit: Int = 1, val maximum: Int = 1, val maximumPercent: Int = 100,
         val precisePercent: Float = level * 100f / maximum, val playerGain: Float = 1f) {
