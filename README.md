@@ -14,7 +14,7 @@ No social media. No notifications. No distractions. Just your audio.
 
 *Reuse. Rediscover. Retro. Listen.*
 
-> **Test version 0.20.0-preview.** Setting it up erases the device.
+> **Test version 0.20.1-preview.** Setting it up erases the device.
 > Please only try it on a device whose data you no longer need.
 
 ## How it works
@@ -170,7 +170,7 @@ Kein Social Media. Keine Benachrichtigungen. Keine Ablenkung. Nur deine Musik.
 
 *Wiederverwenden. Wiederentdecken. Retro. Zuhören.*
 
-> **Testversion 0.20.0-preview.** Bei der Einrichtung wird das Gerät gelöscht.
+> **Testversion 0.20.1-preview.** Bei der Einrichtung wird das Gerät gelöscht.
 > Bitte nur auf einem Gerät ausprobieren, dessen Daten du nicht mehr brauchst.
 
 ## So funktioniert es
