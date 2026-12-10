@@ -190,3 +190,65 @@ fun SpotifyMiniPlayer(playback: SpotifyPlayback, onOpen: () -> Unit, volume: Vol
         VolumeSlider(volume, onVolumeChange, Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp))
     }
 }
+
+/**
+ * An approved playlist or album, like a local album: artwork, play button and its track list. Spotify lists
+ * entries only for the user's own playlists and for albums; other playlists show just the play button.
+ */
+@Composable
+fun SpotifyCollectionScreen(entry: SpotifyEntry, categoryLabel: String, playback: SpotifyPlayback?, onPlay: (Int?) -> Unit, onOpenInSpotify: () -> Unit) {
+    val context = LocalContext.current
+    var tracks by remember(entry.uri) { mutableStateOf<List<SpotifyTrack>?>(null) }
+    LaunchedEffect(entry.uri) { Spotify.tracks(context, entry.uri) { tracks = it } }
+    val title = entry.item?.title ?: stringResource(R.string.spotify_untitled)
+    androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.testTag("spotify-collection")) {
+        item {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                SpotifyArtwork(entry.item?.imageRef, Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f))
+            }
+        }
+        item {
+            Column(Modifier.padding(top = 12.dp)) {
+                if (categoryLabel.isNotEmpty()) {
+                    Text(categoryLabel.uppercase(java.util.Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = org.repod.app.ui.theme.Highlight)
+                    Spacer(Modifier.height(8.dp))
+                }
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.headlineMedium)
+                        entry.item?.subtitle?.let { Spacer(Modifier.height(5.dp)); Text(it, style = MaterialTheme.typography.bodyLarge, color = Muted) }
+                    }
+                    SpotifyIconLink(onOpenInSpotify, Modifier.offset(x = 10.dp))
+                }
+                Spacer(Modifier.height(18.dp))
+                org.repod.app.ui.components.PrimaryPlayAction(false, onClick = { onPlay(null) }, modifier = Modifier.testTag("spotify-play-all"))
+                if (!tracks.isNullOrEmpty()) {
+                    Spacer(Modifier.height(28.dp))
+                    Text(stringResource(if (entry.uri.startsWith("spotify:album:")) R.string.track_list else R.string.spotify_track_list),
+                        style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+        items(tracks.orEmpty().size) { position ->
+            val track = tracks!![position]
+            val selected = playback?.trackUri == track.uri
+            val description = stringResource(R.string.play_track, track.title)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (selected) Accent.copy(alpha = 0.09f) else Panel)
+                    .clickable(role = Role.Button, onClick = { onPlay(track.index) }).semantics { contentDescription = description }
+                    .testTag("spotify-track").padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selected) org.repod.app.ui.components.RePodGlyph(RePodIcon.SOUND, Accent, Modifier.size(22.dp))
+                else Text("%02d".format(java.util.Locale.ROOT, position + 1), color = Muted, style = MaterialTheme.typography.labelLarge)
+                Column(Modifier.weight(1f)) {
+                    Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    track.artist?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                Text(formatTime((track.durationMs / 1000).toInt()), color = Muted, style = org.repod.app.ui.theme.PixelLabel)
+            }
+        }
+        item { Box(Modifier.padding(top = 8.dp)) { SpotifyLogo() } }
+    }
+}

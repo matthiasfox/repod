@@ -37,6 +37,7 @@ import org.repod.app.R
 import org.repod.app.settings.VolumeControl
 import org.repod.app.playback.PlaybackViewState
 import org.repod.app.ui.theme.Cream
+import androidx.compose.ui.graphics.Color
 import org.repod.app.ui.theme.Ink
 import org.repod.app.ui.theme.Accent
 import org.repod.app.ui.theme.Muted
@@ -49,10 +50,10 @@ fun formatTime(seconds: Int): String {
 }
 
 @Composable
-fun GlyphButton(icon: RePodIcon, @StringRes label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun GlyphButton(icon: RePodIcon, @StringRes label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Cream) {
     val description = stringResource(label)
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(48.dp).semantics { contentDescription = description }) {
-        RePodGlyph(icon, if (enabled) Cream else Muted.copy(alpha = 0.4f), Modifier.size(25.dp))
+        RePodGlyph(icon, if (enabled) tint else Muted.copy(alpha = 0.4f), Modifier.size(25.dp))
     }
 }
 

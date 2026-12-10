@@ -23,6 +23,8 @@
     <string name="leave">Verlassen</string>
     <string name="done">Fertig</string>
     <string name="manage_library">Alben &amp; Freigaben</string>
+    <string name="battery_level">Akku %1$d %%</string>
+    <string name="battery_charging">Akku %1$d %%, wird geladen</string>
     <string name="current_time">Uhrzeit: %1$s</string>
     <string name="cancel">Abbrechen</string>
     <string name="device_auth_title">Telefon entsperren</string>
@@ -69,6 +71,7 @@
     <string name="open_player">Player öffnen</string>
     <string name="player_title">Jetzt hören</string>
     <string name="back_to_library">Zur Bibliothek</string>
+    <string name="spotify_track_list">In dieser Playlist</string>
     <string name="track_list">In diesem Album</string>
     <plurals name="track_count_duration">
         <item quantity="one">%1$d Titel · %2$s</item>

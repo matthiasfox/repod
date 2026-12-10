@@ -60,6 +60,7 @@ class AppRemoteBackend : SpotifyBackend {
     }
 
     override fun play(uri: String) { remote?.playerApi?.play(uri) }
+    override fun playAt(uri: String, index: Int) { remote?.playerApi?.skipToIndex(uri, index) }
     override fun pause() { remote?.playerApi?.pause() }
     override fun resume() { remote?.playerApi?.resume() }
     override fun next() { remote?.playerApi?.skipNext() }

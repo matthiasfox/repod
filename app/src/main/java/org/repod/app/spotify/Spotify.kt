@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.update
 data class SpotifyItem(val id: String, val uri: String, val title: String, val subtitle: String?, val imageRef: String?,
     val playable: Boolean = true, val hasChildren: Boolean = false)
 
+/** One entry of a playlist or album; [index] is its position in that context, as App Remote's skipToIndex expects. */
+data class SpotifyTrack(val uri: String, val title: String, val artist: String?, val durationMs: Long, val index: Int)
+
 data class SpotifyPlayback(val trackUri: String, val title: String, val artist: String?, val imageRef: String?,
     val isPaused: Boolean, val positionMs: Long, val durationMs: Long, val canSkipNext: Boolean, val canSkipPrevious: Boolean,
     /** Spotify reports the position only on changes; the screen advances it from this moment while playing. */
@@ -35,6 +38,8 @@ interface SpotifyBackend {
     /** Artwork by App Remote image URI ("spotify:image:…"). */
     fun image(ref: String, result: (Bitmap?) -> Unit)
     fun play(uri: String)
+    /** Plays [uri] (a playlist or album) from the entry at [index]. */
+    fun playAt(uri: String, index: Int) = play(uri)
     fun pause()
     fun resume()
     fun next()
@@ -67,7 +72,9 @@ object Spotify {
     private val images = LruCache<String, Bitmap>(40)
     @Volatile private var resolving = false
     /** An approved item tapped while App Remote was disconnected; played as soon as the connection is back. */
-    @Volatile private var pendingPlay: String? = null
+    @Volatile private var pendingPlay: Pair<String, Int?>? = null
+    /** Track lists of approved items seen in this process (memory only, like names and artwork). */
+    private val trackLists = LruCache<String, List<SpotifyTrack>>(20)
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     fun connect(context: Context, authorize: Boolean) {
@@ -82,7 +89,10 @@ object Spotify {
             override fun connected() {
                 connectionState.value = SpotifyConnection.Connected
                 resolveApproved(context.applicationContext)
-                pendingPlay?.let { uri -> pendingPlay = null; if (uri in SpotifySettings(context).approved) backend.play(uri) }
+                pendingPlay?.let { (uri, index) ->
+                    pendingPlay = null
+                    if (uri in SpotifySettings(context).approved) { if (index == null) backend.play(uri) else backend.playAt(uri, index) }
+                }
             }
             override fun failed(reason: SpotifyConnection.Reason) {
                 // Spotify drops App Remote connections when it idles or restarts. A connection that was
@@ -126,6 +136,7 @@ object Spotify {
         pendingPlay = null
         knownState.value = emptyMap()
         images.evictAll()
+        trackLists.evictAll()
     }
 
     /** The user's own saved playlists and albums, for approval in the options. */
@@ -152,10 +163,25 @@ object Spotify {
     }
 
     /** Plays only approved content: the kiosk must not become a route to the whole catalogue. */
-    fun play(context: Context, uri: String) {
+    fun play(context: Context, uri: String) = start(context, uri, null)
+
+    /** Plays an approved playlist or album from one of its entries. */
+    fun playAt(context: Context, uri: String, index: Int) = start(context, uri, index)
+
+    private fun start(context: Context, uri: String, index: Int?) {
         if (uri !in SpotifySettings(context).approved) return
-        if (connectionState.value is SpotifyConnection.Connected) backend.play(uri)
-        else { pendingPlay = uri; connect(context, authorize = false) }
+        if (connectionState.value is SpotifyConnection.Connected) { if (index == null) backend.play(uri) else backend.playAt(uri, index) }
+        else { pendingPlay = uri to index; connect(context, authorize = false) }
+    }
+
+    /**
+     * The entries of an approved playlist or album, or null if Spotify does not list them (it only lists the
+     * user's own playlists and albums) or they could not be loaded. Kept in memory only.
+     */
+    fun tracks(context: Context, uri: String, result: (List<SpotifyTrack>?) -> Unit) {
+        if (uri !in SpotifySettings(context).approved) return result(null)
+        trackLists.get(uri)?.let { return result(it) }
+        catalog.tracks(context.applicationContext, uri) { tracks -> tracks?.let { trackLists.put(uri, it) }; result(tracks) }
     }
 
     /** Reconnects App Remote quietly if it was lost (e.g. when returning to rePod or opening the Spotify options). */

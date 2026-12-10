@@ -26,6 +26,8 @@ interface SpotifyCatalog {
     fun lookup(context: Context, uris: List<String>, result: (List<SpotifyItem>) -> Unit)
     /** Artwork by https URL from Spotify's image host. */
     fun image(url: String, result: (Bitmap?) -> Unit)
+    /** Entries of a playlist or album, or null where Spotify does not list them. */
+    fun tracks(context: Context, uri: String, result: (List<SpotifyTrack>?) -> Unit) = result(null)
 }
 
 /**
@@ -71,6 +73,34 @@ object WebCatalog : SpotifyCatalog {
         }
     }
 
+    /**
+     * Playlist entries come only for the user's own (or collaborative) playlists since Spotify's February 2026
+     * Web API changes; other playlists answer 403 and are then played as a whole. Album tracks are always listed.
+     * Each entry keeps its position in the context, so skipToIndex starts the right one even if some are hidden.
+     */
+    override fun tracks(context: Context, uri: String, result: (List<SpotifyTrack>?) -> Unit) = background(result) {
+        val token = token(context) ?: return@background null
+        val parts = uri.split(':')
+        if (parts.size != 3 || !ID.matches(parts[2])) return@background null
+        val first = when (parts[1]) {
+            "playlist" -> "/v1/playlists/${parts[2]}/items?limit=50"
+            "album" -> "/v1/albums/${parts[2]}/tracks?limit=50"
+            else -> return@background null
+        }
+        var position = 0
+        pages(token, first) { entry ->
+            val index = position++
+            val track = if (parts[1] == "album") entry else entry.optJSONObject("item") ?: entry.optJSONObject("track")
+            track?.toTrack(index)
+        }
+    }
+
+    private fun JSONObject.toTrack(index: Int): SpotifyTrack? {
+        val uri = optString("uri").takeIf { it.startsWith("spotify:") } ?: return null
+        val artists = optJSONArray("artists")?.let { list -> (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("name") }.joinToString(", ") }
+        return SpotifyTrack(uri, optString("name"), artists?.takeIf(String::isNotBlank), optLong("duration_ms"), index)
+    }
+
     override fun image(url: String, result: (Bitmap?) -> Unit) = background(result) {
         val parsed = URL(url)
         require(parsed.protocol == "https" && (parsed.host == "i.scdn.co" || parsed.host.endsWith(".scdn.co") || parsed.host.endsWith(".spotifycdn.com")))
@@ -87,8 +117,8 @@ object WebCatalog : SpotifyCatalog {
         return SpotifyItem(uri, uri, optString("name"), subtitle, image, playable = true, hasChildren = false)
     }
 
-    private fun pages(token: String, first: String, map: (JSONObject) -> SpotifyItem?): List<SpotifyItem> {
-        val items = mutableListOf<SpotifyItem>()
+    private fun <T : Any> pages(token: String, first: String, map: (JSONObject) -> T?): List<T> {
+        val items = mutableListOf<T>()
         var next: String? = API + first
         while (next != null && items.size < MAX_ITEMS) {
             val page = get(token, next.removePrefix(API))

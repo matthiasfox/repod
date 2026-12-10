@@ -14,7 +14,7 @@ No social media. No notifications. No distractions. Just your audio.
 
 *Reuse. Rediscover. Retro. Listen.*
 
-> **Test version 0.20.1-preview.** Setting it up erases the device.
+> **Test version 0.21.0-preview.** Setting it up erases the device.
 > Please only try it on a device whose data you no longer need.
 
 ## How it works
@@ -107,7 +107,7 @@ rePod also shows these values under *Options → Spotify*.
    For security, the options close afterwards. Open them again.
 3. *Options → Spotify*: switch on the playlists and albums that may be played and pick their category.
    Spotify does not share playlist folders with other apps, so rePod categories take their place.
-4. Approved items appear in the library next to your own albums, marked with the Spotify icon.
+4. Approved items appear in the library next to your own albums, marked with the Spotify icon. Tap one to see its tracks and start any of them. Spotify lists the tracks of albums and of playlists you created yourself; other playlists play as a whole.
 
 **Privacy:** rePod stores only on the device: your Client ID, Spotify's sign-in key from the connection step, the approved items and their categories. Names and covers are loaded from Spotify when needed and are not saved. For this, rePod connects only to Spotify. *Disconnect Spotify* deletes everything immediately.
 
@@ -170,7 +170,7 @@ Kein Social Media. Keine Benachrichtigungen. Keine Ablenkung. Nur deine Musik.
 
 *Wiederverwenden. Wiederentdecken. Retro. Zuhören.*
 
-> **Testversion 0.20.1-preview.** Bei der Einrichtung wird das Gerät gelöscht.
+> **Testversion 0.21.0-preview.** Bei der Einrichtung wird das Gerät gelöscht.
 > Bitte nur auf einem Gerät ausprobieren, dessen Daten du nicht mehr brauchst.
 
 ## So funktioniert es
@@ -263,7 +263,7 @@ Diese Werte zeigt rePod auch unter *Optionen → Spotify* an.
    Aus Sicherheitsgründen schließen sich die Optionen danach. Einfach erneut öffnen.
 3. *Optionen → Spotify*: Die Playlists und Alben einschalten, die abgespielt werden dürfen, und ihre Kategorie wählen.
    Spotify gibt Playlist-Ordner nicht an andere Apps weiter, deshalb übernehmen rePod-Kategorien diese Aufgabe.
-4. Freigegebene Inhalte erscheinen in der Bibliothek neben deinen eigenen Alben, mit dem Spotify-Symbol.
+4. Freigegebene Inhalte erscheinen in der Bibliothek neben deinen eigenen Alben, mit dem Spotify-Symbol. Ein Tipp darauf zeigt die Titel, jeder lässt sich direkt starten. Spotify gibt die Titel von Alben und von selbst erstellten Playlists heraus; andere Playlists laufen als Ganzes.
 
 **Datenschutz:** rePod speichert nur auf dem Gerät: deine Client-ID, den Anmeldeschlüssel von Spotify aus dem Verbindungsschritt, die freigegebenen Inhalte und ihre Kategorien. Namen und Cover werden bei Bedarf von Spotify geladen und nicht gespeichert. rePod verbindet sich dafür nur mit Spotify. *Spotify trennen* löscht alles sofort.
 

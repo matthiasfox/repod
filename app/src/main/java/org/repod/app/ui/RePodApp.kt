@@ -48,8 +48,9 @@ import org.repod.app.spotify.SpotifyConnection
 import org.repod.app.spotify.rememberSpotifyEntries
 import org.repod.app.spotify.SpotifyMiniPlayer
 import org.repod.app.spotify.SpotifyPlayerScreen
+import org.repod.app.spotify.SpotifyCollectionScreen
 
-private enum class Screen { LIBRARY, COLLECTION, PLAYER, SPOTIFY_PLAYER }
+private enum class Screen { LIBRARY, COLLECTION, PLAYER, SPOTIFY_COLLECTION, SPOTIFY_PLAYER }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,6 +74,7 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
     var screenName by rememberSaveable { mutableStateOf(Screen.LIBRARY.name) }
     val screen = Screen.entries.find { it.name == screenName } ?: Screen.LIBRARY
     var collectionId by rememberSaveable { mutableStateOf(state?.collectionId) }
+    var spotifyUri by rememberSaveable { mutableStateOf<String?>(null) }
     // The opened category in the library ("id/id"); the header's back arrow goes one level up.
     var libraryPath by rememberSaveable { mutableStateOf("") }
     val openedCategory = openedCategory(libraryPath, categories)?.let { id -> categories.find { it.id == id } }
@@ -86,9 +88,11 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
     val spotifyConnection by Spotify.connection.collectAsStateWithLifecycle()
     val spotifyActive = spotifyApproved.isNotEmpty() && spotifyConnection is SpotifyConnection.Connected
     val spotifyNow = spotifyPlayback.takeIf { spotifyActive }
+    val spotifyEntry = spotifyEntries.find { it.uri == spotifyUri }
     // Without content there is no collection or player to show; fall back to the library.
     val shown = when { screen == Screen.COLLECTION && collection == null -> Screen.LIBRARY; screen == Screen.PLAYER && current == null -> Screen.LIBRARY
-        screen == Screen.SPOTIFY_PLAYER && spotifyNow == null -> Screen.LIBRARY; else -> screen }
+        screen == Screen.SPOTIFY_PLAYER && spotifyNow == null -> Screen.LIBRARY; screen == Screen.SPOTIFY_COLLECTION && spotifyEntry == null -> Screen.LIBRARY
+        else -> screen }
     val optionsAction = stringResource(R.string.open_options)
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(message) { message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show(); preview.clearMessage() } }
@@ -131,6 +135,7 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RemoteSetupIndicator()
+                        RePodBattery()
                         RePodClock()
                     }
                 }
@@ -147,13 +152,20 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
             Column(Modifier.fillMaxSize().padding(padding).testTag("screen-${shown.name.lowercase(java.util.Locale.ROOT)}")) {
                 when (shown) {
                     Screen.LIBRARY -> LibraryScreen(collections, categories, onCollection = { collectionId = it; screenName = Screen.COLLECTION.name },
-                        spotify = spotifyEntries, onSpotifyPlay = { uri -> preview.pause(); Spotify.play(context, uri); screenName = Screen.SPOTIFY_PLAYER.name },
+                        spotify = spotifyEntries, onSpotifyPlay = { uri -> spotifyUri = uri; screenName = Screen.SPOTIFY_COLLECTION.name },
                         onOpenInSpotify = onOpenInSpotify, path = libraryPath, onPathChange = { libraryPath = it })
                     Screen.COLLECTION -> if (collection != null) CollectionScreen(collection, categories.filter { it.id in collection.categories }.joinToString(" · ") { it.name }, state, onPlay = { index ->
                         if (spotifyNow?.isPaused == false) Spotify.pause()
                         preview.select(collection.id, index); screenName = Screen.PLAYER.name
                     })
                     Screen.PLAYER -> if (current != null) PlayerScreen(current, preview::toggle, preview::seek, preview::skip, preview::previous, preview::next, volume, volumeControl::setPercent)
+                    Screen.SPOTIFY_COLLECTION -> if (spotifyEntry != null) SpotifyCollectionScreen(spotifyEntry,
+                        categories.filter { it.id in spotifyEntry.categories }.joinToString(" · ") { it.name }, spotifyNow,
+                        onPlay = { index ->
+                            preview.pause()
+                            if (index == null) Spotify.play(context, spotifyEntry.uri) else Spotify.playAt(context, spotifyEntry.uri, index)
+                            screenName = Screen.SPOTIFY_PLAYER.name
+                        }, onOpenInSpotify = { onOpenInSpotify(spotifyEntry.uri) })
                     Screen.SPOTIFY_PLAYER -> if (spotifyNow != null) SpotifyPlayerScreen(spotifyNow, onOpenInSpotify = { onOpenInSpotify(spotifyNow.trackUri) },
                         volume, volumeControl::setPercent)
                 }
@@ -174,7 +186,7 @@ private fun RemoteSetupIndicator() {
     val state by server.state.collectAsStateWithLifecycle()
     if (!state.running) return
     var open by remember { mutableStateOf(false) }
-    GlyphButton(RePodIcon.WIFI, R.string.transfer_active, onClick = { open = true }, modifier = Modifier.testTag("remote-setup-indicator"))
+    GlyphButton(RePodIcon.WIFI, R.string.transfer_active, onClick = { open = true }, modifier = Modifier.testTag("remote-setup-indicator"), tint = Accent)
     if (open) {
         val remaining = org.repod.app.transfer.rememberRemaining(state.running)
         AlertDialog(onDismissRequest = { open = false }, title = { Text(stringResource(R.string.transfer_active)) },
@@ -182,6 +194,52 @@ private fun RemoteSetupIndicator() {
             confirmButton = { TextButton(onClick = { open = false; org.repod.app.transfer.RemoteSetup.stop() },
                 modifier = Modifier.testTag("remote-setup-end")) { Text(stringResource(R.string.transfer_end)) } },
             dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.transfer_keep)) } })
+    }
+}
+
+/**
+ * Battery level as four LCD segments, like on an old MP3 player. While charging, the segments fill up in a loop.
+ * Reads only the system's sticky battery broadcast.
+ */
+@Composable
+private fun RePodBattery() {
+    val context = LocalContext.current
+    var level by remember { mutableStateOf(-1) }
+    var charging by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, intent: android.content.Intent) {
+                val raw = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                level = if (raw < 0) -1 else raw * 100 / scale
+                val status = intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+                charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(context, receiver, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)?.let { receiver.onReceive(context, it) }
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    if (level < 0) return
+    val segments = when { level >= 88 -> 4; level >= 63 -> 3; level >= 38 -> 2; level >= 10 -> 1; else -> 0 }
+    var step by remember { mutableStateOf(segments) }
+    LaunchedEffect(charging, segments) { step = segments; while (charging) { delay(600); step = if (step >= 4) segments else step + 1 } }
+    val shown = if (charging) step else segments
+    val label = stringResource(if (charging) R.string.battery_charging else R.string.battery_level, level)
+    androidx.compose.foundation.Canvas(Modifier.padding(horizontal = 8.dp).size(width = 28.dp, height = 14.dp).testTag("battery")
+        .semantics { contentDescription = label }) {
+        val stroke = 1.5.dp.toPx()
+        val nub = 2.5.dp.toPx()
+        val body = androidx.compose.ui.geometry.Size(size.width - nub, size.height)
+        drawRoundRect(Accent, size = body, cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawRect(Accent, topLeft = androidx.compose.ui.geometry.Offset(body.width, size.height * 0.3f),
+            size = androidx.compose.ui.geometry.Size(nub, size.height * 0.4f))
+        val gap = 1.5.dp.toPx()
+        val inner = stroke + gap
+        val segmentWidth = (body.width - 2 * inner - 3 * gap) / 4
+        for (i in 0 until shown) drawRect(Accent, topLeft = androidx.compose.ui.geometry.Offset(inner + i * (segmentWidth + gap), inner),
+            size = androidx.compose.ui.geometry.Size(segmentWidth, body.height - 2 * inner))
     }
 }
 
