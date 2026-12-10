@@ -2,7 +2,7 @@
 
 # rePod
 
-**English** · [Deutsch](#deutsch)
+**English** · [Deutsch](#deutsch) · [![PayPal: Donate](https://img.shields.io/badge/PayPal-Donate-f0b44c?logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 **Your old smartphone. Your new music player.**
 
@@ -13,8 +13,6 @@ Instead of buying new hardware, rePod gives existing devices a second life. It c
 No social media. No notifications. No distractions. Just your audio.
 
 *Reuse. Rediscover. Retro. Listen.*
-
-[![PayPal: Donate](https://img.shields.io/badge/PayPal-Donate-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 > **Test version 0.20.0-preview.** Setting it up erases the device.
 > Please only try it on a device whose data you no longer need.
@@ -160,7 +158,7 @@ Third-party parts keep their own licences: the Spotify Android SDK (Apache 2.0) 
 
 # rePod
 
-[English](#english) · **Deutsch**
+[English](#english) · **Deutsch** · [![PayPal: Spenden](https://img.shields.io/badge/PayPal-Spenden-f0b44c?logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 **Dein altes Smartphone. Dein neuer Musikplayer.**
 
@@ -171,8 +169,6 @@ Statt neue Hardware zu kaufen, gibt rePod vorhandenen Geräten ein zweites Leben
 Kein Social Media. Keine Benachrichtigungen. Keine Ablenkung. Nur deine Musik.
 
 *Wiederverwenden. Wiederentdecken. Retro. Zuhören.*
-
-[![PayPal: Spenden](https://img.shields.io/badge/PayPal-Spenden-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 > **Testversion 0.20.0-preview.** Bei der Einrichtung wird das Gerät gelöscht.
 > Bitte nur auf einem Gerät ausprobieren, dessen Daten du nicht mehr brauchst.
