@@ -1,0 +1,183 @@
+package org.repod.app.spotify
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.LruCache
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** A playlist or album of the user's Spotify account, held only in memory. */
+data class SpotifyItem(val id: String, val uri: String, val title: String, val subtitle: String?, val imageRef: String?,
+    val playable: Boolean = true, val hasChildren: Boolean = false)
+
+data class SpotifyPlayback(val trackUri: String, val title: String, val artist: String?, val imageRef: String?,
+    val isPaused: Boolean, val positionMs: Long, val durationMs: Long, val canSkipNext: Boolean, val canSkipPrevious: Boolean,
+    /** Spotify reports the position only on changes; the screen advances it from this moment while playing. */
+    val receivedAt: Long = android.os.SystemClock.elapsedRealtime()) {
+    fun positionAt(now: Long) = if (isPaused) positionMs else (positionMs + now - receivedAt).coerceIn(0, durationMs)
+}
+
+sealed interface SpotifyConnection {
+    data object Off : SpotifyConnection
+    data object Connecting : SpotifyConnection
+    data object Connected : SpotifyConnection
+    data class Failed(val reason: Reason) : SpotifyConnection
+    enum class Reason { NOT_INSTALLED, NOT_LOGGED_IN, NOT_AUTHORIZED, OFFLINE, OUTDATED, OTHER }
+}
+
+/** Playback through the installed Spotify app. The real implementation is App Remote; tests use a local fake without Spotify content. */
+interface SpotifyBackend {
+    fun isInstalled(context: Context): Boolean
+    fun connect(context: Context, clientId: String, authorize: Boolean, listener: Listener)
+    fun disconnect()
+    /** Artwork by App Remote image URI ("spotify:image:…"). */
+    fun image(ref: String, result: (Bitmap?) -> Unit)
+    fun play(uri: String)
+    fun pause()
+    fun resume()
+    fun next()
+    fun previous()
+
+    interface Listener {
+        fun connected()
+        fun failed(reason: SpotifyConnection.Reason)
+        fun playback(state: SpotifyPlayback?)
+    }
+}
+
+/**
+ * Process-wide Spotify state. The user's library and names/artwork come from the Web API ([catalog]);
+ * playback happens in the Spotify app ([backend]). rePod only shows approved content and sends commands.
+ * Titles and artwork live in memory only and disappear with the process.
+ */
+object Spotify {
+    const val PACKAGE = "com.spotify.music"
+    @Volatile var backend: SpotifyBackend = AppRemoteBackend()
+    @Volatile var catalog: SpotifyCatalog = WebCatalog
+
+    private val connectionState = MutableStateFlow<SpotifyConnection>(SpotifyConnection.Off)
+    val connection: StateFlow<SpotifyConnection> = connectionState.asStateFlow()
+    private val playbackState = MutableStateFlow<SpotifyPlayback?>(null)
+    val playback: StateFlow<SpotifyPlayback?> = playbackState.asStateFlow()
+    private val knownState = MutableStateFlow<Map<String, SpotifyItem>>(emptyMap())
+    /** Names and artwork of items seen in this process, by URI (memory only). */
+    val known: StateFlow<Map<String, SpotifyItem>> = knownState.asStateFlow()
+    private val images = LruCache<String, Bitmap>(40)
+    @Volatile private var resolving = false
+    /** An approved item tapped while App Remote was disconnected; played as soon as the connection is back. */
+    @Volatile private var pendingPlay: String? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun connect(context: Context, authorize: Boolean) {
+        val clientId = SpotifySettings(context).clientId ?: return
+        if (!backend.isInstalled(context)) { connectionState.value = SpotifyConnection.Failed(SpotifyConnection.Reason.NOT_INSTALLED); return }
+        if (connectionState.value is SpotifyConnection.Connected || connectionState.value == SpotifyConnection.Connecting) {
+            if (!authorize) { resolveApproved(context.applicationContext); return }
+            backend.disconnect()
+        }
+        connectionState.value = SpotifyConnection.Connecting
+        backend.connect(context.applicationContext, clientId, authorize, object : SpotifyBackend.Listener {
+            override fun connected() {
+                connectionState.value = SpotifyConnection.Connected
+                resolveApproved(context.applicationContext)
+                pendingPlay?.let { uri -> pendingPlay = null; if (uri in SpotifySettings(context).approved) backend.play(uri) }
+            }
+            override fun failed(reason: SpotifyConnection.Reason) {
+                // Spotify drops App Remote connections when it idles or restarts. A connection that was
+                // working reconnects once by itself, quietly; a failed attempt does not loop.
+                val wasConnected = connectionState.value is SpotifyConnection.Connected
+                connectionState.value = SpotifyConnection.Failed(reason)
+                playbackState.value = null
+                if (wasConnected && reason == SpotifyConnection.Reason.OTHER) {
+                    main.postDelayed({ if (connectionState.value is SpotifyConnection.Failed) connect(context, authorize = false) }, 2_000)
+                }
+            }
+            override fun playback(state: SpotifyPlayback?) { playbackState.value = state }
+        })
+    }
+
+    /** Spotify's consent screen is open (started by the activity, see MainActivity.authorizeSpotify). */
+    fun consentStarted() { connectionState.value = SpotifyConnection.Connecting }
+
+    /**
+     * Result of Spotify's consent screen: on success Spotify returns tokens for the Web API, and the App
+     * Remote connection follows. [detail] is only the response type/error code, never content.
+     */
+    fun consentFinished(context: Context, accessToken: String?, expiresInSeconds: Int, refreshToken: String?, detail: String) {
+        if (accessToken != null) {
+            WebCatalog.signIn(context, accessToken, expiresInSeconds, refreshToken)
+            connect(context, authorize = true)
+            return
+        }
+        android.util.Log.w("RePodSpotify", "Spotify consent not granted: $detail")
+        connectionState.value = SpotifyConnection.Failed(SpotifyConnection.Reason.NOT_AUTHORIZED)
+    }
+
+    /** Disconnects and deletes every Spotify setting, token and in-memory copy (Developer Terms V.8). */
+    fun forget(context: Context) {
+        runCatching { if (connectionState.value is SpotifyConnection.Connected) backend.pause() }
+        backend.disconnect()
+        WebCatalog.signOut()
+        SpotifySettings(context).clear()
+        connectionState.value = SpotifyConnection.Off
+        playbackState.value = null
+        pendingPlay = null
+        knownState.value = emptyMap()
+        images.evictAll()
+    }
+
+    /** The user's own saved playlists and albums, for approval in the options. */
+    fun library(context: Context, result: (List<SpotifyItem>?) -> Unit) = catalog.library(context.applicationContext) { items ->
+        items?.let(::remember)
+        result(items)
+    }
+
+    fun signedIn(context: Context) = catalog.signedIn(context)
+
+    /**
+     * Artwork: Spotify's image host URLs are first asked from the Spotify app (same image id, no download),
+     * then fetched directly; App Remote image URIs only from the app.
+     */
+    fun image(ref: String, result: (Bitmap?) -> Unit) {
+        images.get(ref)?.let { result(it); return }
+        val done: (Bitmap?) -> Unit = { bitmap -> bitmap?.let { images.put(ref, it) }; result(bitmap) }
+        val imageId = IMAGE_URL.matchEntire(ref)?.groupValues?.get(1)
+        when {
+            imageId != null -> backend.image("spotify:image:$imageId") { fromApp -> if (fromApp != null) done(fromApp) else catalog.image(ref, done) }
+            ref.startsWith("https://") -> catalog.image(ref, done)
+            else -> backend.image(ref, done)
+        }
+    }
+
+    /** Plays only approved content: the kiosk must not become a route to the whole catalogue. */
+    fun play(context: Context, uri: String) {
+        if (uri !in SpotifySettings(context).approved) return
+        if (connectionState.value is SpotifyConnection.Connected) backend.play(uri)
+        else { pendingPlay = uri; connect(context, authorize = false) }
+    }
+
+    /** Reconnects App Remote quietly if it was lost (e.g. when returning to rePod or opening the Spotify options). */
+    fun reconnectIfNeeded(context: Context) {
+        val state = connectionState.value
+        if (state is SpotifyConnection.Connected || state == SpotifyConnection.Connecting) return
+        if (SpotifySettings(context).clientId != null) connect(context, authorize = false)
+    }
+    fun pause() = backend.pause()
+    fun resume() = backend.resume()
+    fun next() = backend.next()
+    fun previous() = backend.previous()
+
+    /** Loads names and artwork of approved URIs again after a restart (nothing about them is stored). */
+    fun resolveApproved(context: Context) {
+        val missing = SpotifySettings(context).approved.filter { it !in knownState.value }
+        if (missing.isEmpty() || resolving) return
+        resolving = true
+        catalog.lookup(context.applicationContext, missing) { items -> resolving = false; remember(items) }
+    }
+
+    private fun remember(items: List<SpotifyItem>) { knownState.update { it + items.associateBy(SpotifyItem::uri) } }
+
+    private val IMAGE_URL = Regex("https://i\\.scdn\\.co/image/([0-9a-f]{20,64})")
+}

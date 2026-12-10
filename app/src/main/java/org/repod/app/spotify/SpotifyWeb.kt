@@ -1,0 +1,149 @@
+package org.repod.app.spotify
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
+import org.json.JSONObject
+
+/**
+ * The user's own Spotify library (saved playlists and albums) and metadata of approved items. The App Remote
+ * SDK only offers Spotify's suggestions, so this comes from the Web API. Tests replace it with a local fake.
+ */
+interface SpotifyCatalog {
+    /** Whether a Spotify sign-in from the consent step exists (rePod keeps only Spotify's refresh token). */
+    fun signedIn(context: Context): Boolean
+    /** The user's saved playlists and albums, or null if they could not be loaded. */
+    fun library(context: Context, result: (List<SpotifyItem>?) -> Unit)
+    /** Current names and artwork of the given URIs (playlists and albums); unknown or failed ones are left out. */
+    fun lookup(context: Context, uris: List<String>, result: (List<SpotifyItem>) -> Unit)
+    /** Artwork by https URL from Spotify's image host. */
+    fun image(url: String, result: (Bitmap?) -> Unit)
+}
+
+/**
+ * Spotify Web API over HTTPS, using the administrator's own developer app (PKCE, no client secret).
+ * It talks only to Spotify's API, accounts and image hosts. The access token lives in memory; the refresh
+ * token is the only credential kept, and "Disconnect Spotify" deletes it. Names and artwork are never stored.
+ */
+object WebCatalog : SpotifyCatalog {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var accessToken: String? = null
+    @Volatile private var expiresAt = 0L
+
+    /** Called with the result of Spotify's consent screen. */
+    fun signIn(context: Context, token: String?, expiresInSeconds: Int, refreshToken: String?) {
+        accessToken = token
+        expiresAt = SystemClock.elapsedRealtime() + expiresInSeconds.coerceAtLeast(0) * 1000L - 60_000
+        refreshToken?.let { SpotifySettings(context).setRefreshToken(it) }
+    }
+
+    fun signOut() { accessToken = null; expiresAt = 0 }
+
+    override fun signedIn(context: Context) = SpotifySettings(context).refreshToken != null || validToken() != null
+
+    override fun library(context: Context, result: (List<SpotifyItem>?) -> Unit) = background(result) {
+        val token = token(context) ?: return@background null
+        val playlists = pages(token, "/v1/me/playlists?limit=50") { it.toItem("playlist") }
+        val albums = runCatching { pages(token, "/v1/me/albums?limit=50") { it.optJSONObject("album")?.toItem("album") } }.getOrDefault(emptyList())
+        playlists + albums
+    }
+
+    override fun lookup(context: Context, uris: List<String>, result: (List<SpotifyItem>) -> Unit) = background({ result(it.orEmpty()) }) {
+        val token = token(context) ?: return@background emptyList()
+        uris.mapNotNull { uri ->
+            val parts = uri.split(':')
+            if (parts.size != 3 || !ID.matches(parts[2])) return@mapNotNull null
+            val path = when (parts[1]) {
+                "playlist" -> "/v1/playlists/${parts[2]}?fields=${URLEncoder.encode("id,uri,name,images,owner(display_name)", "UTF-8")}"
+                "album" -> "/v1/albums/${parts[2]}"
+                else -> return@mapNotNull null
+            }
+            runCatching { get(token, path).toItem(parts[1]) }.getOrNull()
+        }
+    }
+
+    override fun image(url: String, result: (Bitmap?) -> Unit) = background(result) {
+        val parsed = URL(url)
+        require(parsed.protocol == "https" && (parsed.host == "i.scdn.co" || parsed.host.endsWith(".scdn.co") || parsed.host.endsWith(".spotifycdn.com")))
+        open(parsed).run { try { inputStream.use(BitmapFactory::decodeStream) } finally { disconnect() } }
+    }
+
+    private fun JSONObject.toItem(kind: String): SpotifyItem? {
+        val uri = optString("uri").takeIf(SpotifySettings::isValidUri) ?: return null
+        val subtitle = when (kind) {
+            "album" -> optJSONArray("artists")?.let { artists -> (0 until artists.length()).mapNotNull { artists.optJSONObject(it)?.optString("name") }.joinToString(", ") }
+            else -> optJSONObject("owner")?.optString("display_name")
+        }?.takeIf(String::isNotBlank)
+        val image = optJSONArray("images")?.optJSONObject(0)?.optString("url")?.takeIf(String::isNotBlank)
+        return SpotifyItem(uri, uri, optString("name"), subtitle, image, playable = true, hasChildren = false)
+    }
+
+    private fun pages(token: String, first: String, map: (JSONObject) -> SpotifyItem?): List<SpotifyItem> {
+        val items = mutableListOf<SpotifyItem>()
+        var next: String? = API + first
+        while (next != null && items.size < MAX_ITEMS) {
+            val page = get(token, next.removePrefix(API))
+            val entries = page.optJSONArray("items") ?: break
+            for (index in 0 until entries.length()) entries.optJSONObject(index)?.let(map)?.let(items::add)
+            next = page.optString("next").takeIf { it.startsWith(API) }
+        }
+        return items
+    }
+
+    private fun get(token: String, path: String): JSONObject {
+        val connection = open(URL(API + path)).apply { setRequestProperty("Authorization", "Bearer $token") }
+        try {
+            if (connection.responseCode == 401) { accessToken = null; error("unauthorized") }
+            check(connection.responseCode == 200) { "HTTP ${connection.responseCode}" }
+            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        } finally { connection.disconnect() }
+    }
+
+    private fun validToken() = accessToken?.takeIf { SystemClock.elapsedRealtime() < expiresAt }
+
+    /** A valid access token, refreshed with the stored refresh token when needed (PKCE refresh, no secret). */
+    @Synchronized private fun token(context: Context): String? {
+        validToken()?.let { return it }
+        val settings = SpotifySettings(context)
+        val refresh = settings.refreshToken ?: return null
+        val clientId = settings.clientId ?: return null
+        val body = "grant_type=refresh_token&refresh_token=${URLEncoder.encode(refresh, "UTF-8")}&client_id=${URLEncoder.encode(clientId, "UTF-8")}"
+        val connection = open(URL("https://accounts.spotify.com/api/token")).apply {
+            requestMethod = "POST"; doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        }
+        try {
+            connection.outputStream.use { it.write(body.toByteArray()) }
+            if (connection.responseCode == 400) { settings.setRefreshToken(null); return null } // revoked or expired
+            if (connection.responseCode != 200) return null
+            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            signIn(context, json.optString("access_token").takeIf(String::isNotBlank) ?: return null, json.optInt("expires_in", 3600),
+                json.optString("refresh_token").takeIf(String::isNotBlank))
+            return accessToken
+        } finally { connection.disconnect() }
+    }
+
+    private fun open(url: URL): HttpURLConnection = (url.openConnection() as HttpsURLConnection).apply {
+        connectTimeout = 15_000; readTimeout = 20_000; instanceFollowRedirects = false
+    }
+
+    private fun <T> background(result: (T?) -> Unit, work: () -> T?) {
+        worker.execute {
+            val value = runCatching(work).onFailure { android.util.Log.w("RePodSpotify", "Web API request failed: ${it.javaClass.simpleName}") }.getOrNull()
+            main.post { result(value) }
+        }
+    }
+
+    private const val API = "https://api.spotify.com"
+    private const val MAX_ITEMS = 500
+    private val ID = Regex("[A-Za-z0-9]{1,64}")
+}

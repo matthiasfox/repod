@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rePod</title>
+<style>
+  @font-face { font-family: "VT323"; src: url("/font.ttf") format("truetype"); font-display: swap; }
+  :root { color-scheme: dark; --bg:#17130f; --panel:#241e19; --line:#3a3029; --accent:#f0b44c; --muted:#b3a797; --blue:#8fc3d3; --cream:#f5eee2; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--cream); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:28px 20px 64px; }
+  .pixel, .logo, h1, h2, nav button, .count { font-family: "VT323", ui-monospace, monospace; letter-spacing:.02em; }
+  .logo { color:var(--accent); font-size:30px; line-height:1; }
+  .lcd { display:inline-block; background:#2a2115; color:var(--accent); border:2px solid #4b3a22; border-radius:8px; padding:2px 10px;
+    box-shadow: inset 0 0 12px rgba(240,180,76,.18); text-shadow: 0 0 6px rgba(240,180,76,.45); }
+  h1 { font-size:40px; font-weight:400; margin:10px 0 20px; }
+  h2 { font-size:28px; font-weight:400; margin:0 0 12px; color:var(--accent); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:20px; margin-bottom:18px; }
+  .muted { color:var(--muted); }
+  .hidden { display:none !important; }
+  input[type=text] { font:inherit; padding:9px 12px; border-radius:10px; border:2px solid #4b4037; background:#120f0c; color:#fff; }
+  #code { font-family:"VT323", monospace; font-size:36px; letter-spacing:.3em; width:9ch; }
+  select { font:inherit; padding:8px 10px; border-radius:10px; border:2px solid #4b4037; background:#120f0c; color:#fff; }
+  button, label.button, a.button { display:inline-block; font:inherit; font-weight:600; border:0; border-radius:999px; padding:9px 18px; margin:4px 6px 0 0;
+    background:var(--accent); color:#1a140c; cursor:pointer; text-decoration:none; }
+  .secondary { background:transparent !important; color:var(--accent) !important; border:2px solid var(--accent) !important; }
+  .small { padding:4px 12px !important; font-size:14px; }
+  .danger { background:transparent !important; color:var(--blue) !important; border:2px solid #45616a !important; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; border-bottom:2px solid var(--line); }
+  nav button { background:transparent; color:var(--muted); border-radius:10px 10px 0 0; margin:0; font-size:24px; font-weight:400; padding:4px 16px; }
+  nav button.active { background:var(--panel); color:var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+  #drop { border:3px dashed #4b4037; border-radius:18px; padding:36px 20px; text-align:center; transition:.15s; }
+  #drop.over { border-color:var(--accent); background:#3a2c17; }
+  #drop strong { display:block; font-size:21px; margin-bottom:8px; }
+  ul { list-style:none; padding:0; margin:0; }
+  #queue li { padding:7px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; }
+  #queue li span:last-child { color:var(--muted); white-space:nowrap; }
+  #queue li.ok span:last-child { color:var(--accent); }
+  #queue li.err span:last-child { color:var(--blue); }
+  progress { width:100%; height:10px; accent-color:var(--accent); }
+  .error { color:var(--blue); }
+  .row { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .row .main { flex:1; min-width:0; }
+  .row .title { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .thumb { width:56px; height:56px; border-radius:8px; object-fit:cover; background:#000; flex:none; border:1px solid var(--line); }
+  .chip { display:inline-block; font-size:13px; color:var(--blue); border:1px solid #45616a; border-radius:999px; padding:0 8px; margin:2px 4px 0 0; }
+  .switch { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:14px; cursor:pointer; white-space:nowrap; }
+  .switch input { width:18px; height:18px; accent-color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
+  .tile { position:relative; background:none; border:2px solid transparent; border-radius:10px; padding:0; margin:0; cursor:pointer; }
+  .tile img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; }
+  .tile.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+  .tile .badge { position:absolute; left:6px; bottom:6px; font-size:12px; background:rgba(23,19,15,.85); color:var(--cream); border-radius:6px; padding:0 6px; }
+  .card { background:#1d1814; border:1px solid var(--line); border-radius:12px; padding:8px; }
+  .card img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; display:block; }
+  .card .muted { font-size:13px; margin:4px 0 0; }
+  dialog { background:var(--panel); color:var(--cream); border:1px solid var(--line); border-radius:18px; width:min(760px, 94vw); max-height:88vh; padding:20px; }
+  dialog::backdrop { background:rgba(0,0,0,.65); }
+  .tree label { display:flex; align-items:center; gap:8px; padding:5px 0; cursor:pointer; }
+  .tree input { width:18px; height:18px; accent-color:var(--accent); }
+  .count { color:var(--accent); font-size:20px; }
+  .actions { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; }
+  .inline { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  h3 { margin:16px 0 8px; font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2a2115; color:var(--accent); border:2px solid #4b3a22; border-radius:10px; padding:8px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">re / pod</div>
+  <h1 data-t="title"></h1>
+
+  <section id="login" class="panel">
+    <p data-t="enterCode"></p>
+    <form id="loginForm" class="inline">
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Code">
+      <button type="submit" data-t="connect"></button>
+    </form>
+    <p id="loginError" class="error hidden" data-t="wrongCode"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <nav>
+      <button data-tab="upload" data-t="tabUpload"></button>
+      <button data-tab="albums" data-t="tabAlbums"></button>
+      <button data-tab="categories" data-t="tabCategories"></button>
+      <button data-tab="covers" data-t="tabCovers"></button>
+      <button data-tab="backup" data-t="tabBackup"></button>
+    </nav>
+
+    <div id="tab-upload" class="tab">
+      <div id="drop" class="panel">
+        <strong data-t="dropTitle"></strong>
+        <span class="muted" data-t="dropHint"></span><br>
+        <label class="button"><span data-t="chooseFiles"></span><input id="files" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.m4b,.jpg,.jpeg,.png" class="hidden"></label>
+        <label class="button secondary"><span data-t="chooseFolder"></span><input id="folder" type="file" webkitdirectory multiple class="hidden"></label>
+      </div>
+      <div id="queuePanel" class="panel hidden">
+        <p id="summary"></p>
+        <progress id="overall" max="1" value="0"></progress>
+        <ul id="queue"></ul>
+      </div>
+    </div>
+
+    <div id="tab-albums" class="tab hidden">
+      <div class="panel">
+        <h2 data-t="tabAlbums"></h2>
+        <div id="albums"></div>
+        <p id="spotifyNote" class="muted hidden"></p>
+      </div>
+    </div>
+
+    <div id="tab-categories" class="tab hidden">
+      <div class="panel">
+        <h2 data-t="newCategory"></h2>
+        <form id="addCategory" class="inline">
+          <input id="categoryName" type="text" maxlength="30" data-tp="categoryName">
+          <select id="categoryParent"></select>
+          <button type="submit" data-t="add"></button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2 data-t="tabCategories"></h2>
+        <div id="categories"></div>
+      </div>
+    </div>
+
+    <div id="tab-covers" class="tab hidden">
+      <div class="panel">
+        <h2 data-t="coverLibrary"></h2>
+        <p class="muted" data-t="coverLibraryHint"></p>
+        <label class="button"><span data-t="uploadImages"></span><input id="libraryFiles" type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden"></label>
+        <div id="images" class="grid" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+    <div id="tab-backup" class="tab hidden">
+      <div class="panel">
+        <h2 data-t="backupTitle"></h2>
+        <p class="muted" data-t="backupHint"></p>
+        <a class="button" href="/api/backup" data-t="download"></a>
+      </div>
+      <div class="panel">
+        <h2 data-t="restoreTitle"></h2>
+        <p class="muted" data-t="restoreHint"></p>
+        <label class="button secondary"><span data-t="restore"></span><input id="restoreFile" type="file" accept=".json,application/json" class="hidden"></label>
+        <p id="restoreResult"></p>
+      </div>
+    </div>
+  </section>
+  <p class="muted" data-t="footer"></p>
+</main>
+
+<dialog id="coverDialog">
+  <h2 id="coverTitle"></h2>
+  <p>
+    <label class="button secondary"><span data-t="uploadNew"></span><input id="coverFile" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden"></label>
+    <button class="secondary" data-close data-t="close"></button>
+  </p>
+  <div id="coverChoices"></div>
+</dialog>
+
+<dialog id="categoryDialog">
+  <h2 id="categoryTitle"></h2>
+  <div id="categoryTree" class="tree"></div>
+  <p><button id="saveCategories" data-t="save"></button><button class="secondary" data-close data-t="cancel"></button></p>
+</dialog>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+(function () {
+  var texts = {
+    en: { title: 'Set up rePod', enterCode: 'Enter the code shown on your rePod.', connect: 'Connect',
+      wrongCode: 'The code is not correct. Please check the display on the device.',
+      tabUpload: 'Upload', tabAlbums: 'Albums', tabCategories: 'Categories', tabCovers: 'Covers', tabBackup: 'Backup',
+      dropTitle: 'Drag MP3 files or folders here',
+      dropHint: 'Each folder becomes an album. An image named cover.jpg or folder.jpg becomes the album cover.',
+      chooseFiles: 'Choose files', chooseFolder: 'Choose folder', empty: 'No music yet.',
+      tracks: function (n) { return n + (n === 1 ? ' track' : ' tracks'); }, albumCount: function (n) { return n + (n === 1 ? ' album' : ' albums'); }, approved: 'approved', noCategory: 'no category',
+      categoriesButton: 'Categories', coverButton: 'Cover', spotifyNote: function (n) { return n + ' Spotify ' + (n === 1 ? 'item is' : 'items are') + ' sorted on the device (Options › Spotify) and included in the backup.'; },
+      newCategory: 'New category', categoryName: 'Name', topLevel: 'Top level', add: 'Add', noCategories: 'No categories yet.',
+      rename: 'Rename', move: 'Move', remove: 'Delete', save: 'Save', cancel: 'Cancel', close: 'Close',
+      confirmDelete: function (name) { return 'Delete “' + name + '”? Its sub-categories move up one level; the music stays.'; },
+      under: 'under', coverLibrary: 'Cover library', coverLibraryHint: 'All uploaded images. Pick them for any album or category.',
+      uploadImages: 'Upload images', uploadNew: 'Upload new image', noImages: 'No images yet.',
+      used: function (n) { return n ? 'used ' + n + '×' : 'unused'; },
+      confirmImage: 'Delete this image? Albums using it go back to their own or a built-in cover.',
+      original: 'Own artwork', ownImages: 'Uploaded images', builtIn: 'Built-in covers', chooseCover: 'Cover for',
+      chooseCategories: 'Categories for',
+      backupTitle: 'Save backup', backupHint: 'Categories, approvals, assignments, covers and the cover library, plus the approved Spotify items. Music files are not included.',
+      download: 'Download backup', restoreTitle: 'Restore', restore: 'Choose backup file',
+      restoreHint: 'Replaces the categories and assignments on this rePod. Albums are found again by their folder or title, so upload the music first.',
+      confirmRestore: 'Replace categories and assignments on this rePod with the backup?',
+      restored: function (r) { return 'Restored: ' + r.categories + ' categories, ' + r.albums + ' albums, ' + r.spotify + ' Spotify items, ' + r.images + ' images.' + (r.missing.length ? ' Not found: ' + r.missing.join(', ') : ''); },
+      badBackup: 'This is not a rePod backup.', saved: 'Saved', failed: 'That did not work',
+      footer: 'This page works while “Music over Wi-Fi” is open on the rePod.',
+      waiting: 'waiting', done: 'done', duplicate: 'already there', expired: 'code expired', tooLarge: 'too large',
+      badType: 'file type not supported', badAudio: 'not a valid audio file', full: 'storage full', error: 'error',
+      interrupted: 'connection lost', summary: function (d, t) { return d + ' of ' + t + ' files transferred'; } },
+    de: { title: 'rePod einrichten', enterCode: 'Gib den Code ein, der auf deinem rePod angezeigt wird.', connect: 'Verbinden',
+      wrongCode: 'Der Code stimmt nicht. Bitte prüfe die Anzeige auf dem Gerät.',
+      tabUpload: 'Hochladen', tabAlbums: 'Alben', tabCategories: 'Kategorien', tabCovers: 'Cover', tabBackup: 'Backup',
+      dropTitle: 'MP3-Dateien oder Ordner hierher ziehen',
+      dropHint: 'Jeder Ordner wird ein Album. Ein Bild namens cover.jpg oder folder.jpg wird zum Albumcover.',
+      chooseFiles: 'Dateien auswählen', chooseFolder: 'Ordner auswählen', empty: 'Noch keine Musik.',
+      tracks: function (n) { return n + ' Titel'; }, albumCount: function (n) { return n + (n === 1 ? ' Album' : ' Alben'); }, approved: 'freigegeben', noCategory: 'keine Kategorie',
+      categoriesButton: 'Kategorien', coverButton: 'Cover', spotifyNote: function (n) { return n + ' Spotify-Einträge werden am Gerät sortiert (Optionen › Spotify) und sind im Backup enthalten.'; },
+      newCategory: 'Neue Kategorie', categoryName: 'Name', topLevel: 'Oberste Ebene', add: 'Hinzufügen', noCategories: 'Noch keine Kategorien.',
+      rename: 'Umbenennen', move: 'Verschieben', remove: 'Löschen', save: 'Speichern', cancel: 'Abbrechen', close: 'Schließen',
+      confirmDelete: function (name) { return '„' + name + '“ löschen? Unterkategorien rücken eine Ebene hoch, die Musik bleibt.'; },
+      under: 'unter', coverLibrary: 'Cover-Bibliothek', coverLibraryHint: 'Alle hochgeladenen Bilder. Du kannst sie jedem Album und jeder Kategorie zuweisen.',
+      uploadImages: 'Bilder hochladen', uploadNew: 'Neues Bild hochladen', noImages: 'Noch keine Bilder.',
+      used: function (n) { return n ? n + '× benutzt' : 'unbenutzt'; },
+      confirmImage: 'Dieses Bild löschen? Alben damit bekommen wieder ihr eigenes oder ein eingebautes Cover.',
+      original: 'Eigenes Artwork', ownImages: 'Hochgeladene Bilder', builtIn: 'Eingebaute Cover', chooseCover: 'Cover für',
+      chooseCategories: 'Kategorien für',
+      backupTitle: 'Backup sichern', backupHint: 'Kategorien, Freigaben, Zuordnungen, Cover und die Cover-Bibliothek, dazu die freigegebenen Spotify-Einträge. Musikdateien sind nicht enthalten.',
+      download: 'Backup herunterladen', restoreTitle: 'Wiederherstellen', restore: 'Backup-Datei wählen',
+      restoreHint: 'Ersetzt Kategorien und Zuordnungen auf diesem rePod. Alben werden über Ordner oder Titel wiedergefunden, lade also zuerst die Musik hoch.',
+      confirmRestore: 'Kategorien und Zuordnungen auf diesem rePod durch das Backup ersetzen?',
+      restored: function (r) { return 'Wiederhergestellt: ' + r.categories + ' Kategorien, ' + r.albums + ' Alben, ' + r.spotify + ' Spotify-Einträge, ' + r.images + ' Bilder.' + (r.missing.length ? ' Nicht gefunden: ' + r.missing.join(', ') : ''); },
+      badBackup: 'Das ist kein rePod-Backup.', saved: 'Gespeichert', failed: 'Das hat nicht geklappt',
+      footer: 'Diese Seite funktioniert, solange auf dem rePod „Musik per WLAN“ geöffnet ist.',
+      waiting: 'wartet', done: 'fertig', duplicate: 'schon vorhanden', expired: 'Code abgelaufen', tooLarge: 'zu groß',
+      badType: 'Dateityp nicht unterstützt', badAudio: 'keine gültige Audiodatei', full: 'Speicher voll', error: 'Fehler',
+      interrupted: 'Verbindung unterbrochen', summary: function (d, t) { return d + ' von ' + t + ' Dateien übertragen'; } }
+  };
+  // German for German browsers, English for everything else.
+  var lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en', t = texts[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t[el.getAttribute('data-t')]; });
+  document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t[el.getAttribute('data-tp')]; });
+  document.title = 'rePod – ' + t.title;
+  var $ = function (id) { return document.getElementById(id); };
+  var data = { albums: [], categories: [], images: [] };
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function button(label, cls, onclick) { var b = el('button', cls, label); b.type = 'button'; b.onclick = onclick; return b; }
+  function toast(text) { var e = $('toast'); e.textContent = text; e.classList.remove('hidden'); clearTimeout(toast.timer); toast.timer = setTimeout(function () { e.classList.add('hidden'); }, 2200); }
+
+  // ---- Session ----
+  function show(loggedIn) { $('login').classList.toggle('hidden', loggedIn); $('app').classList.toggle('hidden', !loggedIn); if (loggedIn) refresh(); }
+  function login(code) {
+    fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'code=' + encodeURIComponent(code) })
+      .then(function (r) { if (r.ok) show(true); else $('loginError').classList.remove('hidden'); });
+  }
+  $('loginForm').onsubmit = function (e) { e.preventDefault(); login($('code').value.trim()); };
+  function api(method, path, body) {
+    return fetch(path, { method: method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { if (r.status === 401) { show(false); throw new Error('code'); } return r; });
+  }
+  function change(path, body) {
+    return api('POST', path, body).then(function (r) { toast(r.ok ? t.saved : t.failed); return refresh(); });
+  }
+
+  // ---- Tabs ----
+  function tab(name) {
+    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
+    document.querySelectorAll('.tab').forEach(function (s) { s.classList.toggle('hidden', s.id !== 'tab-' + name); });
+  }
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
+  tab('upload');
+
+  // ---- Data ----
+  function coverUrl(cover, item) {
+    if (cover && cover.builtIn != null) return '/api/builtin?i=' + cover.builtIn;
+    if (cover && cover.image) return '/api/image?name=' + encodeURIComponent(cover.image);
+    if (cover && cover.original) return '/api/original?id=' + encodeURIComponent(item.id);
+    return '/api/builtin?i=' + item.defaultCover;
+  }
+  function thumb(cover, item) { var img = el('img', 'thumb'); img.alt = ''; img.loading = 'lazy'; img.src = coverUrl(cover, item); return img; }
+  function category(id) { return data.categories.filter(function (c) { return c.id === id; })[0]; }
+  function ancestors(id) { var out = [], c = category(id); while (c && c.parent && out.indexOf(c.parent) < 0) { out.push(c.parent); c = category(c.parent); } return out; }
+  function subtree(id) { var out = [id]; data.categories.forEach(function () { data.categories.forEach(function (c) { if (out.indexOf(c.parent) >= 0 && out.indexOf(c.id) < 0) out.push(c.id); }); }); return out; }
+  function deepest(ids) { return ids.filter(function (id) { return category(id) && !ids.some(function (other) { return other !== id && ancestors(other).indexOf(id) >= 0; }); }); }
+
+  function refresh() {
+    return api('GET', '/api/library').then(function (r) { return r.json(); }).then(function (d) {
+      data = d; $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+      renderAlbums(); renderCategories(); renderImages();
+    }).catch(function () {});
+  }
+
+  // ---- Albums ----
+  function renderAlbums() {
+    var list = $('albums'); list.innerHTML = '';
+    if (!data.albums.length) list.appendChild(el('p', 'muted', t.empty));
+    data.albums.forEach(function (album) {
+      var row = el('div', 'row'), main = el('div', 'main');
+      row.appendChild(thumb(album.cover, album));
+      main.appendChild(el('div', 'title', album.title));
+      main.appendChild(el('div', 'muted', [album.subtitle, t.tracks(album.tracks)].filter(Boolean).join(' · ')));
+      var chips = el('div');
+      var shown = deepest(album.categories);
+      if (!shown.length) chips.appendChild(el('span', 'muted', t.noCategory));
+      shown.forEach(function (id) { chips.appendChild(el('span', 'chip', category(id).label)); });
+      main.appendChild(chips);
+      row.appendChild(main);
+      var actions = el('div', 'actions');
+      var toggle = el('label', 'switch'), box = el('input');
+      box.type = 'checkbox'; box.checked = album.approved;
+      box.onchange = function () { change('/api/album', { id: album.id, approved: box.checked }); };
+      toggle.appendChild(box); toggle.appendChild(document.createTextNode(t.approved));
+      actions.appendChild(toggle);
+      actions.appendChild(button(t.categoriesButton, 'secondary small', function () { pickCategories(album); }));
+      actions.appendChild(button(t.coverButton, 'secondary small', function () { pickCover(album, true); }));
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+    $('spotifyNote').classList.toggle('hidden', !data.spotifyItems);
+    $('spotifyNote').textContent = t.spotifyNote(data.spotifyItems);
+  }
+
+  // Ticking a sub-category ticks its parents; clearing a category clears everything below it (as on the device).
+  var editing = null;
+  function pickCategories(album) {
+    editing = { album: album, ids: album.categories.slice() };
+    $('categoryTitle').textContent = t.chooseCategories + ' ' + album.title;
+    drawTree();
+    $('categoryDialog').showModal();
+  }
+  function drawTree() {
+    var tree = $('categoryTree'); tree.innerHTML = '';
+    if (!data.categories.length) tree.appendChild(el('p', 'muted', t.noCategories));
+    data.categories.forEach(function (c) {
+      var label = el('label'), box = el('input');
+      label.style.paddingLeft = (c.depth * 24) + 'px';
+      box.type = 'checkbox'; box.checked = editing.ids.indexOf(c.id) >= 0;
+      box.onchange = function () {
+        if (box.checked) editing.ids = editing.ids.concat([c.id], ancestors(c.id));
+        else { var gone = subtree(c.id); editing.ids = editing.ids.filter(function (id) { return gone.indexOf(id) < 0; }); }
+        editing.ids = editing.ids.filter(function (id, i, all) { return all.indexOf(id) === i; });
+        drawTree();
+      };
+      label.appendChild(box); label.appendChild(document.createTextNode(c.name));
+      tree.appendChild(label);
+    });
+  }
+  $('saveCategories').onclick = function () {
+    $('categoryDialog').close();
+    change('/api/album', { id: editing.album.id, categories: editing.ids });
+  };
+
+  // ---- Categories ----
+  function renderCategories() {
+    var parent = $('categoryParent'); parent.innerHTML = '';
+    parent.appendChild(option('', t.topLevel));
+    data.categories.forEach(function (c) { parent.appendChild(option(c.id, c.label)); });
+    var list = $('categories'); list.innerHTML = '';
+    if (!data.categories.length) list.appendChild(el('p', 'muted', t.noCategories));
+    data.categories.forEach(function (c) {
+      var row = el('div', 'row'), main = el('div', 'main');
+      row.style.paddingLeft = (c.depth * 28) + 'px';
+      row.appendChild(thumb(c.cover, c));
+      var count = data.albums.filter(function (a) { return a.categories.indexOf(c.id) >= 0; }).length;
+      main.appendChild(el('div', 'title', c.name));
+      main.appendChild(el('div', 'muted', t.albumCount(count)));
+      row.appendChild(main);
+      var actions = el('div', 'actions');
+      actions.appendChild(button(t.rename, 'secondary small', function () { rename(c, main); }));
+      var move = el('select'); move.className = 'small'; move.title = t.move;
+      var blocked = subtree(c.id);
+      move.appendChild(option('', t.topLevel));
+      data.categories.forEach(function (other) { if (blocked.indexOf(other.id) < 0) move.appendChild(option(other.id, t.under + ' ' + other.label)); });
+      move.value = c.parent || '';
+      move.onchange = function () { change('/api/category', { action: 'move', id: c.id, parent: move.value }); };
+      actions.appendChild(move);
+      actions.appendChild(button(t.coverButton, 'secondary small', function () { pickCover(c, false); }));
+      actions.appendChild(button(t.remove, 'danger small', function () { if (confirm(t.confirmDelete(c.name))) change('/api/category', { action: 'delete', id: c.id }); }));
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+  function option(value, label) { var o = el('option', null, label); o.value = value; return o; }
+  function rename(c, main) {
+    var form = el('form', 'inline'), input = el('input');
+    input.type = 'text'; input.maxLength = 30; input.value = c.name;
+    form.appendChild(input); form.appendChild(button(t.cancel, 'secondary small', function () { renderCategories(); }));
+    var save = el('button', 'small', t.save); save.type = 'submit'; form.insertBefore(save, form.lastChild);
+    form.onsubmit = function (e) { e.preventDefault(); change('/api/category', { action: 'rename', id: c.id, name: input.value }); };
+    main.innerHTML = ''; main.appendChild(form); input.focus(); input.select();
+  }
+  $('addCategory').onsubmit = function (e) {
+    e.preventDefault();
+    var name = $('categoryName').value.trim();
+    if (!name) return;
+    change('/api/category', { action: 'add', name: name, parent: $('categoryParent').value }).then(function () { $('categoryName').value = ''; });
+  };
+
+  // ---- Covers ----
+  var coverTarget = null;
+  function pickCover(item, isAlbum) {
+    coverTarget = { item: item, isAlbum: isAlbum };
+    $('coverTitle').textContent = t.chooseCover + ' ' + (item.title || item.name);
+    drawCoverChoices();
+    $('coverDialog').showModal();
+  }
+  function drawCoverChoices() {
+    var box = $('coverChoices'), item = coverTarget.item, current = item.cover || {};
+    box.innerHTML = '';
+    function section(title, choices) {
+      if (!choices.length) return;
+      box.appendChild(el('h3', null, title));
+      var grid = el('div', 'grid');
+      choices.forEach(function (choice) {
+        var tile = el('button', 'tile'), img = el('img');
+        tile.type = 'button'; img.alt = ''; img.loading = 'lazy'; img.src = coverUrl(choice, item);
+        var selected = (choice.builtIn != null && choice.builtIn === current.builtIn) || (choice.image && choice.image === current.image) || (choice.original && current.original);
+        if (selected) tile.classList.add('selected');
+        tile.appendChild(img);
+        tile.onclick = function () {
+          var path = coverTarget.isAlbum ? '/api/album' : '/api/category';
+          var body = coverTarget.isAlbum ? { id: item.id, cover: choice } : { action: 'cover', id: item.id, cover: choice };
+          $('coverDialog').close();
+          change(path, body);
+        };
+        grid.appendChild(tile);
+      });
+      box.appendChild(grid);
+    }
+    if (coverTarget.isAlbum && item.original) section(t.original, [{ original: true }]);
+    section(t.ownImages, data.images.map(function (name) { return { image: name }; }));
+    var builtIn = []; for (var i = 0; i < data.builtInCovers; i++) builtIn.push({ builtIn: i });
+    section(t.builtIn, builtIn);
+  }
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
+
+  // With an id the image also becomes that album's or category's cover; without, it only joins the library.
+  function uploadImage(file, id) {
+    var path = id ? '/api/cover?id=' + encodeURIComponent(id) + '&' : '/api/image?';
+    return fetch(path + 'name=' + encodeURIComponent(file.name), { method: 'PUT', body: file })
+      .then(function (r) { if (r.status === 401) show(false); return r.ok; }, function () { return false; });
+  }
+  $('coverFile').onchange = function () {
+    var file = $('coverFile').files[0], target = coverTarget; $('coverFile').value = '';
+    if (!file || !target) return;
+    $('coverDialog').close();
+    uploadImage(file, target.item.id).then(function (ok) { toast(ok ? t.saved : t.failed); refresh(); });
+  };
+  $('libraryFiles').onchange = function () {
+    var files = Array.prototype.slice.call($('libraryFiles').files); $('libraryFiles').value = '';
+    files.reduce(function (chain, file) { return chain.then(function () { return uploadImage(file, null); }); }, Promise.resolve())
+      .then(function () { toast(t.saved); refresh(); });
+  };
+  function renderImages() {
+    var grid = $('images'); grid.innerHTML = '';
+    if (!data.images.length) grid.appendChild(el('p', 'muted', t.noImages));
+    data.images.forEach(function (name) {
+      var uses = data.albums.concat(data.categories).filter(function (x) { return x.cover && x.cover.image === name; }).length;
+      var card = el('div', 'card'), img = el('img');
+      img.alt = ''; img.loading = 'lazy'; img.src = '/api/image?name=' + encodeURIComponent(name);
+      card.appendChild(img);
+      card.appendChild(el('p', 'muted', t.used(uses)));
+      card.appendChild(button(t.remove, 'danger small', function () {
+        if (!confirm(t.confirmImage)) return;
+        api('DELETE', '/api/image?name=' + encodeURIComponent(name)).then(function (r) { toast(r.ok ? t.saved : t.failed); refresh(); });
+      }));
+      grid.appendChild(card);
+    });
+  }
+
+  // ---- Backup ----
+  $('restoreFile').onchange = function () {
+    var file = $('restoreFile').files[0]; $('restoreFile').value = '';
+    if (!file || !confirm(t.confirmRestore)) return;
+    fetch('/api/restore', { method: 'PUT', body: file }).then(function (r) {
+      if (r.status === 401) { show(false); return; }
+      return r.json().then(function (result) { $('restoreResult').textContent = r.ok ? t.restored(result) : t.badBackup; refresh(); });
+    }).catch(function () { $('restoreResult').textContent = t.interrupted; });
+  };
+
+  // ---- Upload ----
+  var accepted = /\.(mp3|m4a|aac|flac|ogg|opus|wav|m4b)$/i, coverName = /^(cover|folder|front|albumart)\.(jpe?g|png)$/i;
+  var queue = [], busy = false, done = 0, total = 0;
+  function add(file, path) {
+    var name = file.name;
+    if (!accepted.test(name) && !coverName.test(name)) return;
+    var parts = (path || file.webkitRelativePath || '').split('/').filter(Boolean);
+    var folder = parts.length > 1 ? parts[parts.length - 2] : '';
+    var li = el('li'), a = el('span', null, (folder ? folder + ' / ' : '') + name), b = el('span', null, t.waiting);
+    li.appendChild(a); li.appendChild(b); $('queue').appendChild(li);
+    queue.push({ file: file, folder: folder, status: b, row: li });
+    total++;
+    $('queuePanel').classList.remove('hidden');
+  }
+  function next() {
+    if (busy) return;
+    var item = queue.shift();
+    update();
+    if (!item) { refresh(); return; }
+    busy = true;
+    var xhr = new XMLHttpRequest();
+    xhr.open('PUT', '/api/upload?name=' + encodeURIComponent(item.file.name) + '&folder=' + encodeURIComponent(item.folder));
+    xhr.upload.onprogress = function (e) { if (e.lengthComputable) item.status.textContent = Math.round(e.loaded * 100 / e.total) + ' %'; };
+    xhr.onload = function () {
+      var ok = xhr.status === 200, reply = {};
+      try { reply = JSON.parse(xhr.responseText); } catch (ignored) {}
+      item.row.className = ok ? 'ok' : 'err';
+      item.status.textContent = ok ? (reply.duplicate ? t.duplicate : t.done) :
+        ({ 401: t.expired, 413: t.tooLarge, 415: t.badType, 422: t.badAudio, 507: t.full }[xhr.status] || t.error);
+      if (xhr.status === 401) { queue = []; show(false); }
+      finish();
+    };
+    xhr.onerror = function () { item.row.className = 'err'; item.status.textContent = t.interrupted; finish(); };
+    xhr.send(item.file);
+  }
+  function finish() { busy = false; done++; next(); }
+  function update() {
+    $('overall').max = Math.max(total, 1); $('overall').value = done;
+    $('summary').textContent = t.summary(done, total);
+  }
+  function walk(entry, path) {
+    if (entry.isFile) { entry.file(function (file) { add(file, path + entry.name); next(); }); }
+    else if (entry.isDirectory) {
+      var reader = entry.createReader();
+      (function read() { reader.readEntries(function (entries) { if (!entries.length) return; entries.forEach(function (child) { walk(child, path + entry.name + '/'); }); read(); }); })();
+    }
+  }
+  var drop = $('drop');
+  drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = function () { drop.classList.remove('over'); };
+  drop.ondrop = function (e) {
+    e.preventDefault(); drop.classList.remove('over');
+    var items = e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      for (var i = 0; i < items.length; i++) { var entry = items[i].webkitGetAsEntry(); if (entry) walk(entry, ''); }
+    } else { Array.prototype.forEach.call(e.dataTransfer.files, function (f) { add(f, ''); }); next(); }
+  };
+  [$('files'), $('folder')].forEach(function (input) {
+    input.onchange = function () { Array.prototype.forEach.call(input.files, function (f) { add(f, f.webkitRelativePath); }); input.value = ''; next(); };
+  });
+
+  var fromLink = /code=(\d{6})/.exec(location.hash);
+  if (fromLink) { history.replaceState(null, '', '/'); login(fromLink[1]); } else refresh();
+})();
+</script>
+</body>
+</html>

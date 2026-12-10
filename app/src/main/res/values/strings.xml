@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English is the default for every system language without its own translation (values-de: German). -->
+<resources>
+    <string name="app_name" translatable="false">rePod</string>
+    <string name="volume">Volume</string>
+    <string name="maximum_volume">Maximum volume</string>
+    <string name="maximum_volume_description">Upper limit for the volume in rePod.</string>
+    <string name="percent">%1$d %%</string>
+    <string name="back_to_options">Back</string>
+    <string name="protection_inactive">Kiosk mode is currently not applied</string>
+    <string name="remove_kiosk">Remove kiosk setup</string>
+    <string name="remove_kiosk_body">rePod becomes a normal app you can uninstall. Music and settings stay. Using it as a kiosk again needs a reset and the QR code.</string>
+    <string name="remove_kiosk_confirm">Remove</string>
+    <string name="kiosk_removed">rePod is no longer a kiosk.</string>
+    <string name="setup_title">rePod is not set up yet</string>
+    <string name="setup_body">rePod runs only as a kiosk on a device set up for it.</string>
+    <string name="setup_steps">1. Factory reset. 2. Tap the welcome screen six times. 3. Scan the rePod QR code.</string>
+    <string name="setup_link" translatable="false">github.com/matthiasfox/repod-releases</string>
+    <string name="setup_warning">Resetting erases all data.</string>
+    <string name="credential_title">Set a screen lock</string>
+    <string name="credential_body">Set a PIN, pattern or password. It protects the options and leaving rePod.</string>
+    <string name="credential_button">Set screen lock</string>
+    <string name="protection_kiosk">Kiosk mode active</string>
+    <string name="options">Options</string>
+    <string name="leave">Leave</string>
+    <string name="done">Done</string>
+    <string name="manage_library">Albums &amp; approvals</string>
+    <string name="current_time">Time: %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="device_auth_title">Unlock phone</string>
+    <string name="device_auth_body">Confirm with your screen lock.</string>
+    <string name="device_credential_required">Set a screen lock in Android first.</string>
+    <string name="device_auth_error">Android could not confirm the unlock. rePod stays open.</string>
+    <string name="protection_error">Kiosk mode could not be fully activated.</string>
+    <string name="transfer_entry">Transfer music over Wi-Fi</string>
+    <string name="transfer_title">Music over Wi-Fi</string>
+    <string name="transfer_step_browser">On a computer in the same Wi-Fi, open:</string>
+    <string name="transfer_code_label">Code</string>
+    <string name="transfer_qr">Or scan with a phone in the same Wi-Fi:</string>
+    <plurals name="transfer_received">
+        <item quantity="one">%1$d file received</item>
+        <item quantity="other">%1$d files received</item>
+    </plurals>
+    <string name="transfer_last">Latest: %1$s</string>
+    <plurals name="transfer_failed">
+        <item quantity="one">%1$d file could not be added.</item>
+        <item quantity="other">%1$d files could not be added.</item>
+    </plurals>
+    <string name="transfer_approve">Approve new music right away</string>
+    <string name="transfer_approve_hint">When off, new albums need approval first.</string>
+    <string name="transfer_no_wifi">No Wi-Fi. Connect via Leave → Settings → Wi-Fi.</string>
+    <string name="transfer_retry">Try again</string>
+    <string name="transfer_hint">Active only while this screen is open; ends after 15 idle minutes.</string>
+    <string name="transfer_fallback">If the address does not work: %1$s</string>
+    <string name="import_audio">Import audio files</string>
+    <string name="import_error">Some files could not be imported.</string>
+    <string name="import_finished">Imported. Please approve the new content in the library settings.</string>
+    <string name="audio_playback_error">This file cannot be played.</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="audio_playing">Playing</string>
+    <string name="audio_paused">Paused</string>
+    <string name="your_library">Your library</string>
+    <plurals name="collection_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <string name="library_empty_title">No music yet</string>
+    <string name="library_empty_body">Add music: Options → Transfer music over Wi-Fi.</string>
+    <string name="category_empty_title">Nothing in this category yet.</string>
+    <string name="open_player">Open player</string>
+    <string name="player_title">Now playing</string>
+    <string name="back_to_library">Back to library</string>
+    <string name="track_list">In this album</string>
+    <plurals name="track_count_duration">
+        <item quantity="one">%1$d track · %2$s</item>
+        <item quantity="other">%1$d tracks · %2$s</item>
+    </plurals>
+    <plurals name="minutes_short">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <string name="previous_track">Previous track</string>
+    <string name="next_track">Next track</string>
+    <string name="rewind">Back 15 seconds</string>
+    <string name="forward">Forward 30 seconds</string>
+    <string name="seek_position">Playback position</string>
+    <string name="player_collection">From %1$s</string>
+    <string name="open_collection">Open album: %1$s</string>
+    <string name="play_track">Play track: %1$s</string>
+
+    <!-- Covers -->
+    <string name="cover_title">Cover</string>
+    <string name="cover_intro">Pick a cover. Upload your own images on the transfer page.</string>
+    <string name="cover_own">Own image</string>
+    <string name="cover_number">Cover %1$d</string>
+    <string name="cover_change">Change cover: %1$s</string>
+
+    <!-- Categories -->
+    <string name="categories">Categories</string>
+    <string name="categories_intro">For example Audiobooks › Detectives. Tap a category for subcategories and its cover.</string>
+    <string name="category_name">Category name</string>
+    <string name="category_add">Create</string>
+    <string name="category_exists">This category already exists.</string>
+    <string name="categories_empty">No categories yet.</string>
+    <string name="categories_none_yet">Create categories first under “Categories”.</string>
+    <string name="category_delete">Delete</string>
+    <string name="category_delete_title">Delete “%1$s”?</string>
+    <string name="category_delete_body">Subcategories move up one level. The content itself is kept.</string>
+    <plurals name="category_usage">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+
+    <!-- Update -->
+    <string name="update_entry">Check for updates</string>
+    <string name="update_title">Update</string>
+    <string name="update_installed">Installed: version %1$s</string>
+    <string name="update_intro">Asks GitHub for a newer version. No device data is sent.</string>
+    <string name="update_check">Check now</string>
+    <string name="update_check_again">Check again</string>
+    <string name="update_current">rePod is up to date.</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_install_hint">rePod restarts briefly. Library and settings stay.</string>
+    <string name="update_install">Download and install</string>
+    <string name="update_downloading">Downloading update …</string>
+    <string name="update_installing">Installing update …</string>
+    <string name="update_network_error">GitHub cannot be reached right now. Check the Wi-Fi connection.</string>
+    <string name="update_invalid">The downloaded file is not a valid rePod update.</string>
+    <string name="update_wrong_package">This version of rePod cannot update itself from GitHub.</string>
+    <string name="update_install_failed">Android did not install the update. rePod stays unchanged.</string>
+    <string name="update_needs_confirmation">Android needs a confirmation that kiosk mode does not allow. Nothing changed.</string>
+    <string name="spotify">Spotify</string>
+    <string name="spotify_entry_body">Play approved playlists and albums from your Spotify account.</string>
+    <string name="spotify_intro">Plays approved playlists via the Spotify app. Needs Premium and your own Spotify developer app.</string>
+    <string name="spotify_register_title">Values for your Spotify developer app</string>
+    <string name="spotify_register_body">Enter these values in your Spotify developer app (tick Android and Web API), then paste its Client ID above. Guide: rePod GitHub page.</string>
+    <string name="spotify_redirect_uri">Redirect URI</string>
+    <string name="spotify_package_name">Android package name</string>
+    <string name="spotify_fingerprint">SHA-1 fingerprint</string>
+    <string name="spotify_client_id">Client ID</string>
+    <string name="spotify_client_id_invalid">A Client ID has 32 characters (0–9, a–f).</string>
+    <string name="spotify_save">Save</string>
+    <string name="spotify_connect">Connect to Spotify</string>
+    <string name="spotify_status_off">Not connected yet.</string>
+    <string name="spotify_status_connected">Connected to the Spotify app.</string>
+    <string name="spotify_connecting">Connecting to the Spotify app …</string>
+    <string name="spotify_not_installed">Spotify app missing. Install it via Leave.</string>
+    <string name="spotify_not_logged_in">Spotify app not signed in. Sign in via Leave.</string>
+    <string name="spotify_not_authorized">Not allowed yet: tap “Connect to Spotify” in the options.</string>
+    <string name="spotify_offline">Spotify is offline. Connect the device to Wi-Fi.</string>
+    <string name="spotify_outdated">The Spotify app is too old. Update it from the Play Store.</string>
+    <string name="spotify_failed">The connection to the Spotify app failed. Try again later.</string>
+    <string name="spotify_browse">Your Spotify library</string>
+    <string name="spotify_browse_hint">Switch on what may play. Spotify folders don\'t carry over; use categories.</string>
+    <string name="spotify_browse_failed">Spotify did not provide any content.</string>
+    <string name="spotify_privacy">Stored on this device only: Client ID, sign-in key, approvals and categories. Names and covers come from Spotify and are not saved.</string>
+    <string name="spotify_forget">Disconnect Spotify</string>
+    <string name="spotify_forget_body">Removes Client ID, sign-in and approvals from this device. Your Spotify account stays unchanged.</string>
+    <string name="spotify_forget_confirm">Disconnect</string>
+    <string name="spotify_open_label">Open Spotify</string>
+    <string name="spotify_open">OPEN SPOTIFY</string>
+    <string name="spotify_untitled">Spotify content</string>
+    <string name="options_group_music">Music</string>
+    <string name="options_group_device">Device</string>
+    <string name="options_group_kiosk">Kiosk</string>
+    <string name="options_transfer_summary">Upload, sort, covers and backup from a computer</string>
+    <string name="options_library_summary">%1$d albums · %2$d approved</string>
+    <string name="options_library_empty">No music yet</string>
+    <string name="options_categories_summary">%d categories</string>
+    <string name="options_categories_empty">None yet · optional</string>
+    <string name="options_spotify_off">Not set up</string>
+    <string name="options_spotify_connected">Connected · %d approved</string>
+    <string name="options_spotify_disconnected">Set up · not connected</string>
+    <string name="options_update_summary">Version %s</string>
+    <string name="spotify_setup_help">How does this work?</string>
+    <string name="spotify_setup_change">Change setup</string>
+    <string name="spotify_search">Search</string>
+    <string name="spotify_library_empty">No saved playlists or albums found in your Spotify account.</string>
+    <string name="spotify_reconnect">Tap “Connect to Spotify” again to load your playlists.</string>
+    <string name="open_options">Open options</string>
+    <string name="options_leave_summary">Close rePod and return to Android</string>
+    <string name="assign_unsorted">Without category</string>
+    <string name="assign_approved">Approved</string>
+    <string name="assign_not_approved">Not approved</string>
+    <string name="assign_add_category">+ Category</string>
+    <string name="category_inside">New subcategory in: %1$s</string>
+    <string name="category_sub_name">Subcategory name</string>
+    <string name="category_add_sub">Add subcategory</string>
+    <string name="category_move">Move</string>
+    <string name="category_move_title">Move “%1$s” to</string>
+    <string name="category_top_level">Top level</string>
+    <string name="open_category">Open category: %1$s</string>
+    <string name="back_up">Back</string>
+    <string name="category_cover">Choose cover</string>
+</resources>

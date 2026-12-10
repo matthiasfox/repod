@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Outgoing connections exist only for the administrator-started GitHub update check.
+     Android 7.0 predates ISRG Root X1, which signs GitHub's release download hosts; it is added
+     next to the system store (SHA-256 96:BC:EC:06:…:BD:DF:08:C6), never instead of it. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
