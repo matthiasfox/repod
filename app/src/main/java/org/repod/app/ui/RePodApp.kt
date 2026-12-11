@@ -76,6 +76,8 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
     val screen = Screen.entries.find { it.name == screenName } ?: Screen.LIBRARY
     var collectionId by rememberSaveable { mutableStateOf(state?.collectionId) }
     var spotifyUri by rememberSaveable { mutableStateOf<String?>(null) }
+    // The approved Spotify item rePod last started, so the Spotify player leads back to its track list.
+    var spotifyPlaying by rememberSaveable { mutableStateOf<String?>(null) }
     // The opened category in the library ("id/id"); the header's back arrow goes one level up.
     var libraryPath by rememberSaveable { mutableStateOf("") }
     val openedCategory = openedCategory(libraryPath, categories)?.let { id -> categories.find { it.id == id } }
@@ -144,9 +146,19 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).testTag("screen-${shown.name.lowercase(java.util.Locale.ROOT)}")) {
-                // Album and player screens lead back to where they were opened from (the open category or the top).
-                if (shown != Screen.LIBRARY) org.repod.app.ui.components.BackRow(openedCategory?.name ?: stringResource(R.string.your_library),
-                    R.string.back_to_library, onBack = { screenName = Screen.LIBRARY.name }, modifier = Modifier.padding(horizontal = 24.dp))
+                // Players lead back to the track list of what is playing; album screens to the open category (or the top).
+                val playingEntry = spotifyEntries.find { it.uri == spotifyPlaying }
+                val backModifier = Modifier.padding(horizontal = 24.dp)
+                when {
+                    shown == Screen.LIBRARY -> Unit
+                    shown == Screen.PLAYER && current != null -> org.repod.app.ui.components.BackRow(current.collection.title, R.string.back_up,
+                        onBack = { collectionId = current.collectionId; screenName = Screen.COLLECTION.name }, modifier = backModifier.testTag("player-back"))
+                    shown == Screen.SPOTIFY_PLAYER && playingEntry != null -> org.repod.app.ui.components.BackRow(
+                        playingEntry.item?.title ?: stringResource(R.string.back_up), R.string.back_up,
+                        onBack = { spotifyUri = playingEntry.uri; screenName = Screen.SPOTIFY_COLLECTION.name }, modifier = backModifier.testTag("player-back"))
+                    else -> org.repod.app.ui.components.BackRow(openedCategory?.name ?: stringResource(R.string.your_library),
+                        R.string.back_to_library, onBack = { screenName = Screen.LIBRARY.name }, modifier = backModifier)
+                }
                 when (shown) {
                     Screen.LIBRARY -> LibraryScreen(collections, categories, onCollection = { collectionId = it; screenName = Screen.COLLECTION.name },
                         spotify = spotifyEntries, onSpotifyPlay = { uri -> spotifyUri = uri; screenName = Screen.SPOTIFY_COLLECTION.name },
@@ -160,6 +172,7 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
                         categories.filter { it.id in spotifyEntry.categories }.joinToString(" · ") { it.name }, spotifyNow,
                         onPlay = { index ->
                             preview.pause()
+                            spotifyPlaying = spotifyEntry.uri
                             if (index == null) Spotify.play(context, spotifyEntry.uri) else Spotify.playAt(context, spotifyEntry.uri, index)
                             screenName = Screen.SPOTIFY_PLAYER.name
                         }, onOpenInSpotify = { onOpenInSpotify(spotifyEntry.uri) })
