@@ -44,6 +44,11 @@ interface SpotifyBackend {
     fun play(uri: String)
     /** Plays [uri] (a playlist or album) from the entry at [index]. */
     fun playAt(uri: String, index: Int) = play(uri)
+    /**
+     * Each entry's own artwork as the Spotify app lists it (track URI to image reference), or null. The Web API gives
+     * every track of an album its album cover; the app also knows covers of single episodes collected in one album.
+     */
+    fun entryArtwork(uri: String, result: (Map<String, String>?) -> Unit) = result(null)
     fun pause()
     fun resume()
     fun next()
@@ -158,7 +163,10 @@ object Spotify {
      */
     fun image(ref: String, result: (Bitmap?) -> Unit) {
         images.get(ref)?.let { result(it); return }
-        val done: (Bitmap?) -> Unit = { bitmap -> bitmap?.let { images.put(ref, it) }; result(bitmap) }
+        val done: (Bitmap?) -> Unit = { bitmap ->
+            if (bitmap == null) android.util.Log.w("RePodSpotify", "Artwork could not be loaded")
+            bitmap?.let { images.put(ref, it) }; result(bitmap)
+        }
         val imageId = IMAGE_URL.matchEntire(ref)?.groupValues?.get(1)
         when {
             imageId != null -> backend.image("spotify:image:$imageId") { fromApp -> if (fromApp != null) done(fromApp) else catalog.image(ref, done) }
@@ -186,7 +194,14 @@ object Spotify {
     fun tracks(context: Context, uri: String, result: (List<SpotifyTrack>?) -> Unit) {
         if (uri !in SpotifySettings(context).approved) return result(null)
         trackLists.get(uri)?.let { return result(it) }
-        catalog.tracks(context.applicationContext, uri) { tracks -> tracks?.let { trackLists.put(uri, it) }; result(tracks) }
+        catalog.tracks(context.applicationContext, uri) { tracks ->
+            tracks?.let { trackLists.put(uri, it) }; result(tracks)
+            // All entries with one cover: ask the Spotify app for their own covers, then answer again with them.
+            if (tracks != null && tracks.size > 1 && tracks.mapNotNullTo(HashSet()) { it.imageRef }.size <= 1) backend.entryArtwork(uri) { covers ->
+                val merged = tracks.map { track -> covers?.get(track.uri)?.let { track.copy(imageRef = it) } ?: track }
+                if (merged.mapNotNullTo(HashSet()) { it.imageRef }.size > 1) { trackLists.put(uri, merged); result(merged) }
+            }
+        }
     }
 
     /** Reconnects App Remote quietly if it was lost (e.g. when returning to rePod or opening the Spotify options). */

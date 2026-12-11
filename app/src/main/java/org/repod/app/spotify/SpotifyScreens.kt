@@ -244,7 +244,7 @@ fun SpotifyCollectionScreen(entry: SpotifyEntry, categoryLabel: String, playback
             ) {
                 if (selected) org.repod.app.ui.components.RePodGlyph(RePodIcon.SOUND, Accent, Modifier.size(22.dp))
                 else Text("%02d".format(java.util.Locale.ROOT, position + 1), color = Muted, style = MaterialTheme.typography.labelLarge)
-                if (trackArtwork) SpotifyArtwork(track.imageRef, Modifier.size(48.dp))
+                if (trackArtwork) SpotifyArtwork(track.imageRef, Modifier.size(48.dp).testTag("spotify-track-artwork"))
                 Column(Modifier.weight(1f)) {
                     Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     track.artist?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }

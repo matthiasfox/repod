@@ -59,6 +59,22 @@ class AppRemoteBackend : SpotifyBackend {
         images.getImage(ImageUri(ref), Image.Dimension.MEDIUM).setResultCallback { result(it) }.setErrorCallback { result(null) }
     }
 
+    override fun entryArtwork(uri: String, result: (Map<String, String>?) -> Unit) {
+        val content = remote?.contentApi ?: return result(null)
+        val parent = com.spotify.protocol.types.ListItem(uri, uri, null, "", "", true, true)
+        val covers = HashMap<String, String>()
+        // The app answers in pages of at most 50; memory only, like all Spotify artwork in rePod.
+        fun page(offset: Int) {
+            content.getChildrenOfItem(parent, PAGE, offset).setResultCallback { list ->
+                val items = list?.items.orEmpty()
+                items.forEach { item -> val image = item.imageUri?.raw; if (item.uri != null && image != null) covers[item.uri] = image }
+                val next = offset + items.size
+                if (items.isNotEmpty() && next < minOf(list.total, MAX_ENTRIES)) page(next) else result(covers)
+            }.setErrorCallback { result(covers.takeIf { it.isNotEmpty() }) }
+        }
+        page(0)
+    }
+
     override fun play(uri: String) { remote?.playerApi?.play(uri) }
     override fun playAt(uri: String, index: Int) { remote?.playerApi?.skipToIndex(uri, index) }
     override fun pause() { remote?.playerApi?.pause() }
@@ -73,5 +89,7 @@ class AppRemoteBackend : SpotifyBackend {
 
     private companion object {
         const val TAG = "RePodSpotify"
+        const val PAGE = 50
+        const val MAX_ENTRIES = 500
     }
 }
