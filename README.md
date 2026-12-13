@@ -2,7 +2,7 @@
 
 # rePod
 
-**English** · [Deutsch](#deutsch) · [![PayPal: Donate](https://img.shields.io/badge/PayPal-Donate-f0b44c?logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+**English** · [Deutsch](#deutsch) · [![PayPal: Support](https://img.shields.io/badge/PayPal-Support-f0b44c?logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 **Your old smartphone. Your new music player.**
 
@@ -137,9 +137,9 @@ Spotify is a trademark of Spotify AB. rePod is not affiliated with or endorsed b
 
 ## Support rePod
 
-rePod is free, with no ads, no tracking and no paid features. If you like it, a small donation helps me keep working on it. Thank you!
+rePod is free, with no ads, no tracking and no paid features. If you like it, your support helps me keep working on it. Thank you!
 
-[![PayPal: Donate](https://img.shields.io/badge/PayPal-Donate-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+[![PayPal: Support](https://img.shields.io/badge/PayPal-Support-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 <a id="source-code-and-licence"></a>
 
@@ -159,7 +159,7 @@ Third-party parts keep their own licences: the Spotify Android SDK (Apache 2.0) 
 
 # rePod
 
-[English](#english) · **Deutsch** · [![PayPal: Spenden](https://img.shields.io/badge/PayPal-Spenden-f0b44c?logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+[English](#english) · **Deutsch** · [![PayPal: Unterstützen](https://img.shields.io/badge/PayPal-Unterst%C3%BCtzen-f0b44c?logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 **Dein altes Smartphone. Dein neuer Musikplayer.**
 
@@ -294,9 +294,9 @@ Spotify ist eine Marke der Spotify AB. rePod steht in keiner Verbindung zu Spoti
 
 ## rePod unterstützen
 
-rePod ist kostenlos, ohne Werbung, ohne Tracking und ohne Bezahlfunktionen. Wenn es dir gefällt, hilft mir eine kleine Spende, weiter daran zu arbeiten. Danke!
+rePod ist kostenlos, ohne Werbung, ohne Tracking und ohne Bezahlfunktionen. Wenn es dir gefällt, hilft mir deine Unterstützung, weiter daran zu arbeiten. Danke!
 
-[![PayPal: Spenden](https://img.shields.io/badge/PayPal-Spenden-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
+[![PayPal: Unterstützen](https://img.shields.io/badge/PayPal-Unterst%C3%BCtzen-f0b44c?style=for-the-badge&logo=paypal&logoColor=white&labelColor=17130f)](https://www.paypal.com/donate/?hosted_button_id=WR5F83VBGN8R2)
 
 ## Quellcode und Lizenz
 
