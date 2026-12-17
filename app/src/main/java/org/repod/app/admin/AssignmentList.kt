@@ -30,7 +30,8 @@ import org.repod.app.ui.theme.Muted
 import org.repod.app.ui.theme.PixelLabel
 
 /** One album or Spotify item that can be approved and sorted into categories. */
-data class Assignable(val key: String, val title: String, val subtitle: String?, val approved: Boolean, val categories: Set<String>)
+data class Assignable(val key: String, val title: String, val subtitle: String?, val approved: Boolean, val categories: Set<String>,
+    val originalTitle: String? = null)
 
 /**
  * One list for approving and sorting: items that still need work stay open at the top, everything already sorted
@@ -39,6 +40,7 @@ data class Assignable(val key: String, val title: String, val subtitle: String?,
 @Composable
 fun AssignmentList(items: List<Assignable>, categories: List<Category>, tag: String, search: Boolean,
     onApprove: (String, Boolean) -> Unit, onAssign: (String, String, Boolean) -> Unit,
+    actions: @Composable (Assignable) -> Unit = {},
     leading: @Composable (Assignable) -> Unit) {
     var query by remember { mutableStateOf("") }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -48,7 +50,7 @@ fun AssignmentList(items: List<Assignable>, categories: List<Category>, tag: Str
         items.map { it.copy(categories = it.categories.filterTo(HashSet()) { id -> id in known }) }.sortedWith(compareBy(NaturalOrder) { it.title })
     }
     val row: @Composable (Assignable, Int) -> Unit = { item, depth ->
-        AssignRow(item, categories, tag, depth, leading, onApprove = { allow ->
+        AssignRow(item, categories, tag, depth, leading, actions, onApprove = { allow ->
             onApprove(item.key, allow)
             // Approving something unsorted goes straight on to choosing its category.
             if (allow && categories.isNotEmpty() && item.categories.isEmpty()) picking = item.key
@@ -59,7 +61,9 @@ fun AssignmentList(items: List<Assignable>, categories: List<Category>, tag: Str
         if (search) OutlinedTextField(query, onValueChange = { query = it }, label = { Text(stringResource(R.string.spotify_search)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("assign-search"))
         if (query.isNotBlank()) {
-            sorted.filter { it.title.contains(query.trim(), ignoreCase = true) || it.subtitle?.contains(query.trim(), ignoreCase = true) == true }
+            val searchText = query.trim()
+            sorted.filter { it.title.contains(searchText, ignoreCase = true) || it.subtitle?.contains(searchText, ignoreCase = true) == true ||
+                it.originalTitle?.contains(searchText, ignoreCase = true) == true }
                 .forEach { row(it, 0) }
         } else {
             val unsorted = sorted.filter { it.approved && it.categories.isEmpty() }
@@ -127,12 +131,14 @@ private fun Section(key: String, title: String, count: Int, openByDefault: Boole
 
 @Composable
 private fun AssignRow(item: Assignable, categories: List<Category>, tag: String, depth: Int, leading: @Composable (Assignable) -> Unit,
-    onApprove: (Boolean) -> Unit, onPick: () -> Unit) {
+    actions: @Composable (Assignable) -> Unit, onApprove: (Boolean) -> Unit, onPick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = (depth * 16).dp, top = 4.dp, bottom = 4.dp).testTag(tag)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             leading(item)
             Column(Modifier.weight(1f)) {
                 Text(item.title, maxLines = 1, modifier = Modifier.scrollingText())
+                item.originalTitle?.let { Text(stringResource(R.string.spotify_original_name, it), color = Muted,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.scrollingText()) }
                 item.subtitle?.let { Text(it, color = Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.scrollingText()) }
             }
             Switch(checked = item.approved, onCheckedChange = onApprove)
@@ -143,6 +149,7 @@ private fun AssignRow(item: Assignable, categories: List<Category>, tag: String,
                 color = if (names.isEmpty()) Accent else Highlight, style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onPick).padding(vertical = 6.dp).testTag("$tag-categories"))
         }
+        actions(item)
     }
 }
 

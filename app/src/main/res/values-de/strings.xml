@@ -162,9 +162,13 @@
     <string name="spotify_browse">Deine Spotify-Mediathek</string>
     <string name="spotify_browse_hint">Einschalten, was spielen darf. Spotify-Ordner kommen nicht mit, nutze Kategorien.</string>
     <string name="spotify_browse_failed">Spotify hat keine Inhalte geliefert.</string>
-    <string name="spotify_privacy">Nur auf dem Gerät gespeichert: Client-ID, Anmeldeschlüssel, Freigaben und Kategorien. Namen und Cover kommen von Spotify und werden nicht gespeichert.</string>
+    <string name="spotify_privacy">Lokal gespeichert: Client-ID, Anmeldeschlüssel, Freigaben, Kategorien und eigene Namen. Spotify-Titel und Cover bleiben im Arbeitsspeicher.</string>
+    <string name="spotify_album_name">Name in rePod</string>
+    <string name="spotify_original_name">Spotify: %1$s</string>
+    <string name="spotify_album_name_reset">Spotify-Namen verwenden</string>
+    <string name="spotify_album_name_failed">Der Name konnte nicht gespeichert werden.</string>
     <string name="spotify_forget">Spotify trennen</string>
-    <string name="spotify_forget_body">Entfernt Client-ID, Anmeldung und Freigaben von diesem Gerät. Dein Spotify-Konto bleibt unverändert.</string>
+    <string name="spotify_forget_body">Entfernt Client-ID, Anmeldung, Freigaben und eigene Namen von diesem Gerät.</string>
     <string name="spotify_forget_confirm">Trennen</string>
     <string name="spotify_open_label">Spotify öffnen</string>
     <string name="spotify_open">SPOTIFY ÖFFNEN</string>

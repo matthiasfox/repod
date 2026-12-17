@@ -191,7 +191,7 @@ private sealed interface LibraryEntry {
 
     data class Remote(val entry: SpotifyEntry) : LibraryEntry {
         override val key get() = entry.uri
-        override val title get() = entry.item?.title
+        override val title get() = entry.title
         override val categories get() = entry.categories
         override val date get() = entry.item?.releaseDate
     }

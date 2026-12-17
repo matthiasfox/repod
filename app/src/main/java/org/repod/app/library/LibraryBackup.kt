@@ -46,7 +46,14 @@ object LibraryBackup {
             .put("spotify", JSONObject().apply {
                 spotify.clientId?.let { put("clientId", it) }
                 val assigned = spotify.categories()
-                put("items", JSONArray().apply { spotify.approved.forEach { uri -> put(JSONObject().put("uri", uri).put("categories", JSONArray(assigned[uri].orEmpty().toList()))) } })
+                val names = spotify.albumNames()
+                put("items", JSONArray().apply {
+                    spotify.approved.forEach { uri ->
+                        put(JSONObject().put("uri", uri).put("categories", JSONArray(assigned[uri].orEmpty().toList())).apply {
+                            names[uri]?.let { put("albumName", it) }
+                        })
+                    }
+                })
             })
             .put("device", JSONObject().put("maximumVolume", VolumeControl.storedMaximum(context)))
             .put("images", JSONObject().apply {
@@ -102,9 +109,10 @@ object LibraryBackup {
             section.optString("clientId").takeIf(String::isNotEmpty)?.let { if (spotify.clientId == null) spotify.setClientId(it) }
             val items = objects(section.optJSONArray("items")).filter { SpotifySettings.isValidUri(it.optString("uri")) }
             spotify.restore(items.map { it.getString("uri") },
-                items.associate { it.getString("uri") to strings(it.optJSONArray("categories")).filterTo(HashSet()) { id -> id in known } })
+                items.associate { it.getString("uri") to strings(it.optJSONArray("categories")).filterTo(HashSet()) { id -> id in known } },
+                items.mapNotNull { item -> (item.opt("albumName") as? String)?.let { item.getString("uri") to it } }.toMap())
             spotifyItems = items.size
-        } ?: spotify.restore(spotify.approved, spotify.categories().mapValues { (_, ids) -> ids.filterTo(HashSet()) { it in known } })
+        } ?: spotify.restore(spotify.approved, spotify.categories().mapValues { (_, ids) -> ids.filterTo(HashSet()) { it in known } }, spotify.albumNames())
         // Backups from before 0.20 have no device section; the current settings then stay.
         val maximum = json.optJSONObject("device")?.optInt("maximumVolume", -1)?.takeIf { it in 0..100 }
         maximum?.let { VolumeControl.setMaximumFromAnyThread(context, it) }

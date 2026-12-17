@@ -341,6 +341,7 @@ class TransferServer(private val context: Context) {
         if (signedIn && (reload || spotifyLibrary == null)) spotifyLibrary = awaitMain<List<SpotifyItem>?>(30_000) { done -> Spotify.library(context, done) }
         val approved = settings.approved
         val assigned = settings.categories()
+        val names = settings.albumNames()
         val known = Spotify.known.value
         val loaded = spotifyLibrary.orEmpty()
         val items = (loaded + approved.filter { uri -> loaded.none { it.uri == uri } }.map { uri -> known[uri] ?: SpotifyItem(uri, uri, "", null, null) })
@@ -358,7 +359,8 @@ class TransferServer(private val context: Context) {
             .put("items", JSONArray().apply {
                 items.forEach { item ->
                     val parts = item.uri.split(':')
-                    put(JSONObject().put("uri", item.uri).put("title", item.title).put("subtitle", item.subtitle ?: "")
+                    put(JSONObject().put("uri", item.uri).put("title", item.title).put("albumName", names[item.uri] ?: "")
+                        .put("subtitle", item.subtitle ?: "")
                         .put("kind", parts.getOrNull(1) ?: "").put("released", item.releaseDate ?: "").put("approved", item.uri in approved)
                         .put("categories", JSONArray(assigned[item.uri].orEmpty().toList()))
                         .put("image", item.imageRef?.takeIf { it.startsWith("https://") } ?: "")
@@ -371,6 +373,11 @@ class TransferServer(private val context: Context) {
         val uri = json?.optString("uri")?.takeIf(SpotifySettings::isValidUri)
         if (uri == null) { ok(output, false); return }
         val settings = SpotifySettings(context)
+        if (json.has("albumName")) {
+            val name = json.opt("albumName") as? String
+            ok(output, name != null && settings.setAlbumName(uri, name))
+            return
+        }
         if (json.has("approved")) {
             settings.setApproved(uri, json.getBoolean("approved"))
             if (json.getBoolean("approved")) onMain { Spotify.resolveApproved(context) }

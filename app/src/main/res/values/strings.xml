@@ -162,9 +162,13 @@
     <string name="spotify_browse">Your Spotify library</string>
     <string name="spotify_browse_hint">Switch on what may play. Spotify folders don\'t carry over; use categories.</string>
     <string name="spotify_browse_failed">Spotify did not provide any content.</string>
-    <string name="spotify_privacy">Stored on this device only: Client ID, sign-in key, approvals and categories. Names and covers come from Spotify and are not saved.</string>
+    <string name="spotify_privacy">Stored locally: Client ID, sign-in key, approvals, categories and names you enter. Spotify titles and covers stay in memory.</string>
+    <string name="spotify_album_name">Name in rePod</string>
+    <string name="spotify_original_name">Spotify: %1$s</string>
+    <string name="spotify_album_name_reset">Use Spotify name</string>
+    <string name="spotify_album_name_failed">Could not save the name.</string>
     <string name="spotify_forget">Disconnect Spotify</string>
-    <string name="spotify_forget_body">Removes Client ID, sign-in and approvals from this device. Your Spotify account stays unchanged.</string>
+    <string name="spotify_forget_body">Removes the Client ID, sign-in, approvals and local names from this device.</string>
     <string name="spotify_forget_confirm">Disconnect</string>
     <string name="spotify_open_label">Open Spotify</string>
     <string name="spotify_open">OPEN SPOTIFY</string>

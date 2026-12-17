@@ -61,8 +61,11 @@ fun OpenInSpotify(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** An approved Spotify item as a library entry. Names and artwork live only in memory. */
-data class SpotifyEntry(val uri: String, val item: SpotifyItem?, val categories: Set<String>)
+/** An approved Spotify item as a library entry, with an optional name entered in rePod. */
+data class SpotifyEntry(val uri: String, val item: SpotifyItem?, val categories: Set<String>, val albumName: String? = null) {
+    val title: String? get() = albumName ?: item?.title
+    val originalTitle: String? get() = item?.title?.takeIf { albumName != null && it.isNotBlank() && albumName != it }
+}
 
 /** Approved Spotify items for the shared library; re-read whenever [refreshKey] changes (e.g. after the options close). */
 @Composable
@@ -79,12 +82,13 @@ fun rememberSpotifyEntries(refreshKey: Any?): List<SpotifyEntry> {
     }
     val approved = remember(known, refreshKey, changes) { settings.approved }
     val assignments = remember(known, refreshKey, changes) { settings.categories() }
+    val names = remember(refreshKey, changes) { settings.albumNames() }
     // Quietly reconnects whenever rePod comes back to the front: Spotify drops idle App Remote connections.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(approved.isNotEmpty(), lifecycle) {
         if (approved.isNotEmpty()) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { Spotify.reconnectIfNeeded(context) }
     }
-    return approved.map { SpotifyEntry(it, known[it], assignments[it].orEmpty()) }
+    return approved.map { SpotifyEntry(it, known[it], assignments[it].orEmpty(), names[it]) }
 }
 
 /** The small Spotify icon: attribution and the required link back, kept off the artwork. */
@@ -100,7 +104,7 @@ fun SpotifyIconLink(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 /** A Spotify playlist or album in the library grid, next to local albums. */
 @Composable
 fun SpotifyCard(entry: SpotifyEntry, label: String, enabled: Boolean, onPlay: () -> Unit, onOpenInSpotify: () -> Unit) {
-    val title = entry.item?.title ?: stringResource(R.string.spotify_untitled)
+    val title = entry.title ?: stringResource(R.string.spotify_untitled)
     val description = stringResource(R.string.open_collection, title)
     Column(Modifier.fillMaxWidth().testTag("spotify-card")) {
         Box(Modifier.clickable(role = Role.Button, enabled = enabled, onClick = onPlay).semantics { contentDescription = description }) {
@@ -115,6 +119,8 @@ fun SpotifyCard(entry: SpotifyEntry, label: String, enabled: Boolean, onPlay: ()
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).clickable(enabled = enabled, onClick = onPlay)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                entry.originalTitle?.let { Text(stringResource(R.string.spotify_original_name, it), style = MaterialTheme.typography.bodyMedium,
+                    color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 entry.item?.subtitle?.let { Spacer(Modifier.height(3.dp)); Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             SpotifyIconLink(onOpenInSpotify, Modifier.offset(x = 10.dp, y = (-8).dp))
@@ -200,7 +206,7 @@ fun SpotifyCollectionScreen(entry: SpotifyEntry, categoryLabel: String, playback
     val context = LocalContext.current
     var tracks by remember(entry.uri) { mutableStateOf<List<SpotifyTrack>?>(null) }
     LaunchedEffect(entry.uri) { Spotify.tracks(context, entry.uri) { tracks = it } }
-    val title = entry.item?.title ?: stringResource(R.string.spotify_untitled)
+    val title = entry.title ?: stringResource(R.string.spotify_untitled)
     // Own covers per track only where they differ (e.g. a playlist of episodes); an album's tracks share its cover.
     val trackArtwork = remember(tracks) { tracks.orEmpty().mapNotNullTo(HashSet()) { it.imageRef }.size > 1 }
     androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,6 +225,7 @@ fun SpotifyCollectionScreen(entry: SpotifyEntry, categoryLabel: String, playback
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MaterialTheme.typography.headlineMedium)
+                        entry.originalTitle?.let { Text(stringResource(R.string.spotify_original_name, it), style = MaterialTheme.typography.bodyLarge, color = Muted) }
                         entry.item?.subtitle?.let { Spacer(Modifier.height(5.dp)); Text(it, style = MaterialTheme.typography.bodyLarge, color = Muted) }
                     }
                     SpotifyIconLink(onOpenInSpotify, Modifier.offset(x = 10.dp))

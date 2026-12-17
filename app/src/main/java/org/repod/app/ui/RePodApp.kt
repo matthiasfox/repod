@@ -154,7 +154,7 @@ fun RePodApp(protection: DeviceStatus, adminAuthorized: Boolean, authenticating:
                     shown == Screen.PLAYER && current != null -> org.repod.app.ui.components.BackRow(current.collection.title, R.string.back_up,
                         onBack = { collectionId = current.collectionId; screenName = Screen.COLLECTION.name }, modifier = backModifier.testTag("player-back"))
                     shown == Screen.SPOTIFY_PLAYER && playingEntry != null -> org.repod.app.ui.components.BackRow(
-                        playingEntry.item?.title ?: stringResource(R.string.back_up), R.string.back_up,
+                        playingEntry.title ?: stringResource(R.string.back_up), R.string.back_up,
                         onBack = { spotifyUri = playingEntry.uri; screenName = Screen.SPOTIFY_COLLECTION.name }, modifier = backModifier.testTag("player-back"))
                     else -> org.repod.app.ui.components.BackRow(openedCategory?.name ?: stringResource(R.string.your_library),
                         R.string.back_to_library, onBack = { screenName = Screen.LIBRARY.name }, modifier = backModifier)

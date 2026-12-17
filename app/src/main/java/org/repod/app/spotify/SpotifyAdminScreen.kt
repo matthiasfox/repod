@@ -1,6 +1,7 @@
 package org.repod.app.spotify
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.layout.*
@@ -46,8 +47,19 @@ fun SpotifyAdminScreen(onAuthorize: () -> Unit, categories: List<Category> = emp
     var clientId by remember { mutableStateOf(settings.clientId.orEmpty()) }
     var saved by remember { mutableStateOf(settings.clientId != null) }
     var invalid by remember { mutableStateOf(false) }
-    var approved by remember { mutableStateOf(settings.approved) }
-    var assignments by remember { mutableStateOf(settings.categories()) }
+    var editingAlbum by remember { mutableStateOf<String?>(null) }
+    var changes by remember { mutableIntStateOf(0) }
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            changes++
+            editingAlbum?.let { if (it !in settings.approved) editingAlbum = null }
+        }
+        settings.addListener(listener)
+        onDispose { settings.removeListener(listener) }
+    }
+    val approved = remember(changes) { settings.approved }
+    val assignments = remember(changes) { settings.categories() }
+    val names = remember(changes) { settings.albumNames() }
     var confirmForget by remember { mutableStateOf(false) }
     var editSetup by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -57,7 +69,6 @@ fun SpotifyAdminScreen(onAuthorize: () -> Unit, categories: List<Category> = emp
     // The library comes from the Web API sign-in; a dropped App Remote connection (playback) does not hide it.
     val signedIn = saved && Spotify.signedIn(context)
     LaunchedEffect(Unit) { Spotify.reconnectIfNeeded(context) }
-    fun approve(uri: String, allow: Boolean) { settings.setApproved(uri, allow); approved = settings.approved; assignments = settings.categories() }
     LaunchedEffect(signedIn) {
         if (signedIn && library == null) { loading = true; Spotify.library(context) { library = it; loading = false } }
     }
@@ -116,13 +127,28 @@ fun SpotifyAdminScreen(onAuthorize: () -> Unit, categories: List<Category> = emp
                 signedIn && library.orEmpty().isEmpty() && approved.isEmpty() -> Text(stringResource(R.string.spotify_library_empty), color = Muted)
             }
             val untitled = stringResource(R.string.spotify_untitled)
-            val items = (library.orEmpty() + approved.filter { uri -> library.orEmpty().none { it.uri == uri } }.map { uri ->
-                known[uri] ?: SpotifyItem(uri, uri, untitled, null, null) }).distinctBy { it.uri }
-                .map { Assignable(it.uri, it.title, it.subtitle, it.uri in approved, assignments[it.uri].orEmpty()) }
+            val available = (known + library.orEmpty().associateBy(SpotifyItem::uri))
+            val uris = (library.orEmpty().map(SpotifyItem::uri) + approved).distinct()
+            val items = uris.map { uri ->
+                val item = available[uri]
+                val original = item?.title?.takeIf(String::isNotBlank)
+                val name = names[uri]
+                Assignable(uri, name ?: original ?: untitled, item?.subtitle, uri in approved, assignments[uri].orEmpty(),
+                    originalTitle = original?.takeIf { name != null && name != it })
+            }
             if (items.isNotEmpty()) AssignmentList(items, categories, tag = "spotify-item", search = items.size >= 12,
-                onApprove = { uri, allow -> approve(uri, allow) },
-                onAssign = { uri, category, assigned -> settings.setCategory(uri, category, assigned); assignments = settings.categories() }) { item ->
+                onApprove = settings::setApproved, onAssign = settings::setCategory, actions = { item ->
+                    if (item.approved && SpotifySettings.isAlbumUri(item.key)) {
+                        TextButton(onClick = { editingAlbum = item.key }, modifier = Modifier.testTag("spotify-album-name")) {
+                            Text(stringResource(R.string.spotify_album_name))
+                        }
+                    }
+                }) { item ->
                 Text(if (item.key.startsWith("spotify:album:")) "◉" else "♪", color = Muted, style = PixelLabel, modifier = Modifier.width(16.dp))
+            }
+            editingAlbum?.takeIf { it in approved }?.let { uri ->
+                AlbumNameDialog(uri, available[uri]?.title.orEmpty(), names[uri], onDismiss = { editingAlbum = null },
+                    onSave = { settings.setAlbumName(uri, it) })
             }
         }
 
@@ -136,9 +162,34 @@ fun SpotifyAdminScreen(onAuthorize: () -> Unit, categories: List<Category> = emp
         title = { Text(stringResource(R.string.spotify_forget)) }, text = { Text(stringResource(R.string.spotify_forget_body)) },
         confirmButton = { TextButton(onClick = {
             confirmForget = false; Spotify.forget(context)
-            clientId = ""; saved = false; approved = emptyList(); assignments = emptyMap(); library = null; editSetup = false
+            clientId = ""; saved = false; editingAlbum = null; library = null; editSetup = false
         }, modifier = Modifier.testTag("spotify-forget-confirm")) { Text(stringResource(R.string.spotify_forget_confirm)) } },
         dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
+private fun AlbumNameDialog(uri: String, original: String, name: String?, onDismiss: () -> Unit, onSave: (String) -> Boolean) {
+    var draft by remember(uri) { mutableStateOf(name ?: original) }
+    var failed by remember(uri) { mutableStateOf(false) }
+    fun save(value: String) {
+        val trimmed = value.trim()
+        if (onSave(trimmed.takeUnless { it == original.trim() }.orEmpty())) onDismiss() else failed = true
+    }
+
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.spotify_album_name)) }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (original.isNotBlank()) Text(stringResource(R.string.spotify_original_name, original), color = Muted)
+            OutlinedTextField(draft, onValueChange = { draft = it; failed = false }, singleLine = true,
+                label = { Text(stringResource(R.string.spotify_album_name)) }, isError = failed,
+                supportingText = { if (failed) Text(stringResource(R.string.spotify_album_name_failed)) },
+                modifier = Modifier.fillMaxWidth().testTag("spotify-album-name-field"))
+            if (name != null) TextButton(onClick = { save("") }, modifier = Modifier.testTag("spotify-album-name-reset")) {
+                Text(stringResource(R.string.spotify_album_name_reset))
+            }
+        }
+    }, confirmButton = {
+        TextButton(onClick = { save(draft) }, modifier = Modifier.testTag("spotify-album-name-save")) { Text(stringResource(R.string.spotify_save)) }
+    }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 @Composable

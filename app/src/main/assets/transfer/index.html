@@ -354,6 +354,18 @@
   <div class="dfoot"><button class="quiet" type="button" data-close data-t="cancel"></button><button id="saveCategories" type="button" data-t="save"></button></div>
 </dialog>
 
+<dialog id="albumNameDialog" class="narrow" aria-labelledby="albumNameHeading">
+  <form id="albumNameForm">
+    <div class="dhead"><h2 id="albumNameHeading" data-t="albumName"></h2></div>
+    <div class="dbody">
+      <p id="albumNameOriginal" class="muted"></p>
+      <input id="albumNameInput" type="text" style="width:100%" aria-labelledby="albumNameHeading" autofocus>
+      <button id="albumNameReset" class="quiet small" type="button" data-t="useSpotifyName"></button>
+    </div>
+    <div class="dfoot"><button class="quiet" type="button" data-close data-t="cancel"></button><button type="submit" data-t="save"></button></div>
+  </form>
+</dialog>
+
 <dialog id="confirmDialog" class="narrow">
   <div class="dhead"><h2 id="confirmTitle"></h2></div>
   <div class="dbody"><p id="confirmText" style="margin:0"></p></div>
@@ -390,10 +402,11 @@
       playbackHint: 'Playback connects as soon as something plays on the rePod.',
       dashboard: 'Values for your Spotify developer dashboard', redirectUri: 'Redirect URI', packageName: 'Android package', fingerprint: 'SHA-1 fingerprint',
       copy: 'Copy', copied: 'Copied',
-      forget: 'Disconnect Spotify', forgetBody: 'Removes the Client ID, the sign-in, all approved Spotify items and their categories from this rePod.',
+      forget: 'Disconnect Spotify', forgetBody: 'Removes the Client ID, sign-in, approvals, categories and local names from this rePod.',
       loadingSpotify: 'Loading your Spotify library…', spotifyFailed: 'Spotify did not answer. Check the Wi-Fi of the rePod and try again.',
       spotifyEmpty: 'No saved playlists or albums in this Spotify account.', untitled: 'Not loaded yet',
       openSpotify: 'Open in Spotify', playlist: 'Playlist', album: 'Album',
+      albumName: 'Name in rePod', useSpotifyName: 'Use Spotify name', spotifyOriginal: 'Spotify: ',
       categoriesLead: 'Categories become large tiles in the library. Sub-categories open inside their parent.',
       sortName: 'By name', sortOldest: 'Oldest first', sortNewest: 'Newest first', sortTitle: 'Order of the albums (date: Spotify release date)',
       categoryName: 'New category', topLevel: 'Top level', add: 'Add', noCategories: 'No categories yet.',
@@ -406,7 +419,7 @@
       deleteImage: 'Delete image?', confirmImage: 'Albums and categories using it go back to their own or a built-in cover.',
       original: 'Own artwork', ownImages: 'Uploaded images', builtIn: 'Built-in covers', chooseCover: 'Cover: ', chooseCategories: 'Categories: ',
       maxVolume: 'Maximum volume', maxVolumeHint: 'The player’s 100 % is this ceiling.',
-      backupTitle: 'Backup', backupHint: 'Categories, approvals, covers and the cover library, the approved Spotify items and the device settings. Music files are not included.',
+      backupTitle: 'Backup', backupHint: 'Categories, approvals, covers and the cover library, approved Spotify items with their rePod names, and device settings. Music files are not included.',
       download: 'Download backup', restore: 'Restore backup…',
       restoreTitle: 'Restore backup?', confirmRestore: 'This replaces categories, approvals and settings on this rePod. Upload the music first, so the albums can be found again.',
       restored: function (r) { return 'Restored: ' + r.categories + ' categories, ' + r.albums + ' albums, ' + r.spotify + ' Spotify items, ' + r.images + ' images' + (r.settings ? ', settings' : '') + '.' + (r.missing.length ? ' Not found: ' + r.missing.join(', ') : ''); },
@@ -442,10 +455,11 @@
       playbackHint: 'Die Wiedergabe verbindet sich, sobald am rePod etwas spielt.',
       dashboard: 'Werte für dein Spotify-Entwickler-Dashboard', redirectUri: 'Redirect-URI', packageName: 'Android-Paket', fingerprint: 'SHA-1-Fingerabdruck',
       copy: 'Kopieren', copied: 'Kopiert',
-      forget: 'Spotify trennen', forgetBody: 'Entfernt Client-ID, Anmeldung, alle freigegebenen Spotify-Einträge und ihre Kategorien von diesem rePod.',
+      forget: 'Spotify trennen', forgetBody: 'Entfernt Client-ID, Anmeldung, Freigaben, Kategorien und eigene Namen von diesem rePod.',
       loadingSpotify: 'Lade deine Spotify-Bibliothek…', spotifyFailed: 'Spotify antwortet nicht. Prüfe das WLAN des rePod und versuch es nochmal.',
       spotifyEmpty: 'In diesem Spotify-Konto sind keine Playlists oder Alben gespeichert.', untitled: 'Noch nicht geladen',
       openSpotify: 'In Spotify öffnen', playlist: 'Playlist', album: 'Album',
+      albumName: 'Name in rePod', useSpotifyName: 'Spotify-Namen verwenden', spotifyOriginal: 'Spotify: ',
       categoriesLead: 'Kategorien werden in der Bibliothek zu großen Kacheln. Unterkategorien öffnen sich in ihrer Oberkategorie.',
       sortName: 'Nach Name', sortOldest: 'Älteste zuerst', sortNewest: 'Neueste zuerst', sortTitle: 'Reihenfolge der Alben (Datum: Erscheinungsdatum bei Spotify)',
       categoryName: 'Neue Kategorie', topLevel: 'Oberste Ebene', add: 'Hinzufügen', noCategories: 'Noch keine Kategorien.',
@@ -458,7 +472,7 @@
       deleteImage: 'Bild löschen?', confirmImage: 'Alben und Kategorien damit bekommen wieder ihr eigenes oder ein eingebautes Cover.',
       original: 'Eigenes Artwork', ownImages: 'Hochgeladene Bilder', builtIn: 'Eingebaute Cover', chooseCover: 'Cover: ', chooseCategories: 'Kategorien: ',
       maxVolume: 'Maximallautstärke', maxVolumeHint: '100 % im Player entsprechen dieser Grenze.',
-      backupTitle: 'Backup', backupHint: 'Kategorien, Freigaben, Cover und Cover-Bibliothek, die freigegebenen Spotify-Einträge und die Geräteeinstellungen. Musikdateien sind nicht enthalten.',
+      backupTitle: 'Backup', backupHint: 'Kategorien, Freigaben, Cover und Cover-Bibliothek, freigegebene Spotify-Einträge mit ihren rePod-Namen und Geräteeinstellungen. Musikdateien sind nicht enthalten.',
       download: 'Backup herunterladen', restore: 'Backup einspielen…',
       restoreTitle: 'Backup einspielen?', confirmRestore: 'Ersetzt Kategorien, Freigaben und Einstellungen auf diesem rePod. Lade zuerst die Musik hoch, damit die Alben wiedergefunden werden.',
       restored: function (r) { return 'Eingespielt: ' + r.categories + ' Kategorien, ' + r.albums + ' Alben, ' + r.spotify + ' Spotify-Einträge, ' + r.images + ' Bilder' + (r.settings ? ', Einstellungen' : '') + '.' + (r.missing.length ? ' Nicht gefunden: ' + r.missing.join(', ') : ''); },
@@ -618,11 +632,16 @@
   function groupedView(list, items, card, query, scope) {
     list.innerHTML = '';
     query = query.trim().toLowerCase();
-    var hits = items.filter(function (i) { return !query || ((i.title || '') + ' ' + (i.subtitle || '')).toLowerCase().indexOf(query) >= 0; });
+    var hits = items.filter(function (i) {
+      var label = ((i.title || '') + ' ' + (i.subtitle || '')).toLowerCase();
+      return !query || label.includes(query) || (i.albumName || '').toLowerCase().includes(query);
+    });
     if (!hits.length) { list.appendChild(el('p', 'empty', t.nothingFound)); return; }
     function grid(members) { var g = el('div', 'cards'); members.forEach(function (i) { g.appendChild(card(i)); }); return g; }
     function ordered(members, sort) {
-      var byTitle = function (a, b) { return (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' }); };
+      var byTitle = function (a, b) {
+        return (a.albumName || a.title || '').localeCompare(b.albumName || b.title || '', undefined, { numeric: true, sensitivity: 'base' });
+      };
       if (!sort || sort === 'name') return members.slice().sort(byTitle);
       return members.slice().sort(function (a, b) {
         var x = a.released || '', y = b.released || '';
@@ -883,16 +902,20 @@
     if (s.libraryFailed) list.appendChild(el('p', 'empty', t.spotifyFailed));
     else if (!s.items.length) list.appendChild(el('p', 'empty', t.spotifyEmpty));
     var box = el('div'); list.appendChild(box);
-    if (s.items.length) groupedView(box, s.items.map(function (i) { i.title = i.title || t.untitled; return i; }), spotifyCard, $('spotifySearch').value, 'spotify');
+    if (s.items.length) groupedView(box, s.items, spotifyCard, $('spotifySearch').value, 'spotify');
   }
   function spotifyCard(item) {
     var card = el('article', 'card' + (item.approved ? '' : ' off')), art = el('div', 'art'), body = el('div', 'body');
+    var title = item.albumName || item.title || t.untitled;
     // Spotify artwork is shown unaltered (small corner radius only), loaded by the browser from Spotify.
     if (item.image) art.appendChild(img(item.image, 'spotify-art'));
-    body.appendChild(el('div', 'title', item.title));
+    body.appendChild(el('div', 'title', title));
+    if (item.albumName && item.title && item.title !== item.albumName) {
+      body.appendChild(el('div', 'sub', t.spotifyOriginal + item.title));
+    }
     body.appendChild(el('div', 'sub', [item.kind === 'album' ? t.album : t.playlist, item.subtitle].filter(Boolean).join(' · ')));
     function sort() {
-      pickCategories(item.title, item.categories, function (ids) {
+      pickCategories(title, item.categories, function (ids) {
         return change('/api/spotify/item', { uri: item.uri, categories: ids }).then(function () { loadSpotify(false); });
       });
     }
@@ -901,7 +924,8 @@
     foot.appendChild(approveToggle(item.approved, function (on) {
       change('/api/spotify/item', { uri: item.uri, approved: on }, true).then(function (ok) {
         if (!ok) return;
-        item.approved = on; if (!on) item.categories = [];
+        item.approved = on;
+        if (!on) { item.categories = []; item.albumName = ''; }
         renderSpotify();
         if (on && data.categories.length) sort();
       });
@@ -910,8 +934,36 @@
     link.title = t.openSpotify; link.appendChild(img('/spotify-logo.svg')); link.lastChild.alt = t.openSpotify;
     foot.appendChild(link);
     body.appendChild(foot);
+    if (item.approved && item.kind === 'album') body.appendChild(button(t.albumName, 'quiet small', function () { editAlbumName(item); }));
     card.appendChild(art); card.appendChild(body);
     return card;
+  }
+
+  function editAlbumName(item) {
+    var dialog = $('albumNameDialog'), form = $('albumNameForm'), input = $('albumNameInput'), reset = $('albumNameReset');
+    var original = item.title || '';
+    var originalLabel = $('albumNameOriginal');
+    originalLabel.textContent = t.spotifyOriginal + original;
+    originalLabel.classList.toggle('hidden', !original);
+    input.value = item.albumName || original;
+    reset.classList.toggle('hidden', !item.albumName);
+    var saving = false;
+    function save(value) {
+      if (saving) return;
+      saving = true;
+      var albumName = value.trim();
+      if (albumName === original.trim()) albumName = '';
+      change('/api/spotify/item', { uri: item.uri, albumName: albumName }).then(function (ok) {
+        if (!ok) return;
+        if (form.onsubmit === submit) dialog.close();
+        var savedAlbum = spotify && spotify.items.find(function (i) { return i.uri === item.uri && i.approved; });
+        if (savedAlbum) { savedAlbum.albumName = albumName; renderSpotify(); }
+      }).finally(function () { saving = false; });
+    }
+    function submit(e) { e.preventDefault(); save(input.value); }
+    form.onsubmit = submit;
+    reset.onclick = function () { save(''); };
+    dialog.showModal();
   }
 
   // ---- Categories ----
